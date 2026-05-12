@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>数码商城 - 精品数码配件</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 顶部导航栏 -->
+  <nav class="navbar">
+    <a href="#" class="navbar-brand">数码商城</a>
+    <button class="navbar-cart" id="cartBtn" aria-label="购物车">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 100 4 2 2 0 000-4z"/>
+      </svg>
+      <span class="cart-badge hidden" id="cartBadge">0</span>
+    </button>
+  </nav>
+
+  <!-- 主内容 -->
+  <main class="main-content">
+    <!-- 分类筛选 -->
+    <div class="category-filter">
+      <button class="category-btn active" data-category="all">全部商品</button>
+      <button class="category-btn" data-category="数码配件">数码配件</button>
+      <button class="category-btn" data-category="电脑外设">电脑外设</button>
+      <button class="category-btn" data-category="智能穿戴">智能穿戴</button>
+      <button class="category-btn" data-category="智能家居">智能家居</button>
+    </div>
+
+    <!-- 商品网格 -->
+    <div class="products-grid" id="productsGrid">
+      <!-- 商品卡片由 JS 动态生成 -->
+    </div>
+  </main>
+
+  <!-- 购物车侧边栏遮罩 -->
+  <div class="cart-overlay" id="cartOverlay"></div>
+
+  <!-- 购物车侧边栏 -->
+  <aside class="cart-sidebar" id="cartSidebar">
+    <div class="cart-header">
+      <h2 class="cart-title">购物车</h2>
+      <button class="cart-close" id="cartClose">&times;</button>
+    </div>
+    <div class="cart-items" id="cartItems">
+      <!-- 购物车商品由 JS 动态生成 -->
+    </div>
+    <div class="cart-footer">
+      <div class="cart-total">
+        <span class="cart-total-label">合计：</span>
+        <span class="cart-total-price" id="cartTotal">¥0.00</span>
+      </div>
+      <button class="checkout-btn" id="checkoutBtn" disabled>结算</button>
+    </div>
+  </aside>
+
+  <!-- 商品详情弹窗 -->
+  <div class="modal-overlay" id="productModal">
+    <div class="modal">
+      <button class="modal-close" id="modalClose">&times;</button>
+      <div class="modal-image" id="modalImage">
+        <span></span>
+      </div>
+      <div class="modal-body">
+        <span class="modal-category" id="modalCategory"></span>
+        <h2 class="modal-name" id="modalName"></h2>
+        <p class="modal-description" id="modalDescription"></p>
+        <div class="modal-price" id="modalPrice"></div>
+        <div class="modal-actions">
+          <button class="modal-add-to-cart" id="modalAddToCart">加入购物车</button>
+          <button class="modal-cancel" id="modalCancel">取消</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 消息提示 -->
+  <div class="toast" id="toast"></div>
+
+  <!-- 引入数据和逻辑 -->
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
