@@ -16,6 +16,9 @@ import { Toast } from './components/Toast'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { Login } from './pages/Login'
 import { Register } from './pages/Register'
+import { AdminLayout } from './components/AdminLayout'
+import { AdminSubAdmins } from './pages/AdminSubAdmins'
+import { AdminProducts } from './pages/AdminProducts'
 
 interface ToastState {
   message: string
@@ -286,6 +289,9 @@ function App() {
                 {user.role === 'sub_admin' && <span className="role-badge sub-admin">子管理员</span>}
                 {user.username}
               </span>
+              {user && (user.role === 'super_admin' || user.role === 'sub_admin') && (
+                <Link to="/admin" className="admin-link-btn">管理后台</Link>
+              )}
               <button className="logout-btn" onClick={handleLogout}>退出</button>
             </div>
           ) : (
@@ -302,13 +308,23 @@ function App() {
         <Route path="/login" element={<Login onLogin={handleLogin} />} />
         <Route path="/register" element={<Register />} />
         <Route
-          path="/admin"
+          path="/admin/*"
           element={
             <ProtectedRoute user={user} allowedRoles={['super_admin', 'sub_admin']}>
-              <div className="main-content">
-                <h1>管理员后台</h1>
-                <p>功能开发中...</p>
-              </div>
+              <AdminLayout user={user}>
+                <Routes>
+                  <Route path="/" element={
+                    <div className="admin-page">
+                      <h1>管理员后台</h1>
+                      <p>欢迎使用管理后台</p>
+                    </div>
+                  } />
+                  <Route path="/products" element={<AdminProducts />} />
+                  {user?.role === 'super_admin' && (
+                    <Route path="/sub-admins" element={<AdminSubAdmins />} />
+                  )}
+                </Routes>
+              </AdminLayout>
             </ProtectedRoute>
           }
         />
