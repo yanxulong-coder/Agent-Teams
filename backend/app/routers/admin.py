@@ -1,0 +1,97 @@
+from fastapi import APIRouter, Depends
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.database import get_db
+from app.models.user import User
+from app.utils.auth import hash_password, require_role
+
+router = APIRouter(prefix="/api/admin", tags=["admin"])
+
+
+@router.get("/users")
+async def get_users(
+    current_user: User = Depends(require_role("sub_admin", "super_admin")),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(select(User))
+    users = result.scalars().all()
+    return {
+        "code": 0,
+        "message": "success",
+        "data": [
+            {
+                "id": u.id,
+                "username": u.username,
+                "role": u.role,
+                "email": u.email,
+                "phone": u.phone,
+                "is_active": u.is_active,
+                "created_at": str(u.created_at),
+            }
+            for u in users
+        ],
+    }
+
+
+@router.delete("/users/{user_id}")
+async def delete_user(
+    user_id: int,
+    current_user: User = Depends(require_role("sub_admin", "super_admin")),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(select(User).where(User.id == user_id))
+    user = result.scalar_one_or_none()
+    if not user:
+        return {"code": 1, "message": "用户不存在", "data": None}
+    if user.role == "super_admin":
+        return {"code": 1, "message": "无法禁用超级管理员", "data": None}
+    user.is_active = False
+    await db.commit()
+    return {"code": 0, "message": "用户已禁用", "data": None}
+
+
+@router.post("/sub-admins")
+async def create_sub_admin(
+    data: dict,
+    current_user: User = Depends(require_role("super_admin")),
+    db: AsyncSession = Depends(get_db),
+):
+    username = data.get("username")
+    password = data.get("password")
+    if not username or not password:
+        return {"code": 1, "message": "用户名和密码不能为空", "data": None}
+    existing = await db.execute(select(User).where(User.username == username))
+    if existing.scalar_one_or_none():
+        return {"code": 1, "message": "用户名已存在", "data": None}
+    user = User(
+        username=username,
+        password_hash=hash_password(password),
+        role="sub_admin",
+        created_by=current_user.id,
+    )
+    db.add(user)
+    await db.commit()
+    await db.refresh(user)
+    return {
+        "code": 0,
+        "message": "子管理员创建成功",
+        "data": {"id": user.id, "username": user.username, "role": user.role},
+    }
+
+
+@router.delete("/sub-admins/{user_id}")
+async def delete_sub_admin(
+    user_id: int,
+    current_user: User = Depends(require_role("super_admin")),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(select(User).where(User.id == user_id))
+    user = result.scalar_one_or_none()
+    if not user:
+        return {"code": 1, "message": "用户不存在", "data": None}
+    if user.role != "sub_admin":
+        return {"code": 1, "message": "该用户不是子管理员", "data": None}
+    user.role = "user"
+    await db.commit()
+    return {"code": 0, "message": "子管理员已移除", "data": None}
