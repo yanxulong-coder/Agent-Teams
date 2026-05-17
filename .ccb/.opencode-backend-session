@@ -1,0 +1,22 @@
+{
+  "ccb_session_id": "ccb-backend-c52e63a63bf5",
+  "agent_name": "backend",
+  "ccb_project_id": "97c8c577f8fb027e559cc5147f81e021e5b83e38ba241a00093343fe5b9918b2",
+  "project_root": "/mnt/c/Users/yanyulong/Desktop/Muti-Agent",
+  "project_anchor_path": "/mnt/c/Users/yanyulong/Desktop/Muti-Agent/.ccb",
+  "runtime_state_root": "/home/yanxulong/.local/state/ccb/projects/97c8c577f8fb027e559cc5147f81e021e5b83e38ba241a00093343fe5b9918b2",
+  "runtime_dir": "/home/yanxulong/.local/state/ccb/projects/97c8c577f8fb027e559cc5147f81e021e5b83e38ba241a00093343fe5b9918b2/agents/backend/provider-runtime/opencode",
+  "completion_artifact_dir": "/home/yanxulong/.local/state/ccb/projects/97c8c577f8fb027e559cc5147f81e021e5b83e38ba241a00093343fe5b9918b2/agents/backend/provider-runtime/opencode/completion",
+  "terminal": "tmux",
+  "tmux_session": "%3",
+  "pane_id": "%3",
+  "pane_title_marker": "CCB-backend-97c8c577",
+  "workspace_path": "/mnt/c/Users/yanyulong/Desktop/Muti-Agent",
+  "work_dir": "/mnt/c/Users/yanyulong/Desktop/Muti-Agent",
+  "work_dir_norm": "c:/Users/yanyulong/Desktop/Muti-Agent",
+  "start_dir": "/mnt/c/Users/yanyulong/Desktop/Muti-Agent",
+  "active": true,
+  "started_at": "2026-05-11 13:56:37",
+  "start_cmd": "export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1002/bus DISPLAY=:0 WAYLAND_DISPLAY=wayland-0 WSLENV=VSCODE_WSL_EXT_LOCATION/up WSL_DISTRO_NAME=Ubuntu-Preview WSL_INTEROP=/run/WSL/341_interop XDG_RUNTIME_DIR=/run/user/1002; export CCB_CALLER_ACTOR=backend CCB_CALLER_RUNTIME_DIR=/home/yanxulong/.local/state/ccb/projects/97c8c577f8fb027e559cc5147f81e021e5b83e38ba241a00093343fe5b9918b2/agents/backend/provider-runtime/opencode CCB_SESSION_ID=ccb-backend-c52e63a63bf5; opencode --continue",
+  "tmux_socket_path": "/run/user/1002/ccb-runtime/tmux-97c8c577f8fb.sock"
+}
