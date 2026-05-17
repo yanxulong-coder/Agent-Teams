@@ -17,6 +17,7 @@ Thumbs.db
 # Build
 dist/
 build/
+*.vite/
 
 # Environment
 .env
@@ -26,9 +27,11 @@ build/
 # CCB
 .ccb-requests/
 .ccb/provider-profiles/
+.ccb/
 
 # Claude
 .claude/
+.claude.json
 
 # Embedded repos
 claude_code_bridge/

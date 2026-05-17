@@ -1,7 +1,0 @@
-{
-  "schema_version": 1,
-  "record_type": "ccb_runtime_root_ref",
-  "project_id": "97c8c577f8fb027e559cc5147f81e021e5b83e38ba241a00093343fe5b9918b2",
-  "runtime_state_root": "/home/yanxulong/.local/state/ccb/projects/97c8c577f8fb027e559cc5147f81e021e5b83e38ba241a00093343fe5b9918b2",
-  "created_at": "2026-05-11T05:56:32.342067Z"
-}
