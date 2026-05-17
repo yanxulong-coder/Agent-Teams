@@ -1,10 +1,11 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Header
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.models.user import User
 from app.utils.auth import hash_password, verify_password, create_access_token, get_current_user
+from app.services.cart_service import merge_cart_on_login
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -34,7 +35,7 @@ async def register(data: dict, db: AsyncSession = Depends(get_db)):
 
 
 @router.post("/login")
-async def login(data: dict, db: AsyncSession = Depends(get_db)):
+async def login(data: dict, x_session_id: str = Header(None), db: AsyncSession = Depends(get_db)):
     username = data.get("username")
     password = data.get("password")
     if not username or not password:
@@ -46,6 +47,9 @@ async def login(data: dict, db: AsyncSession = Depends(get_db)):
     if not user.is_active:
         return {"code": 1, "message": "账号已被禁用", "data": None}
     token = create_access_token({"user_id": user.id, "username": user.username, "role": user.role})
+    # 登录成功后合并购物车
+    if x_session_id:
+        await merge_cart_on_login(user.id, x_session_id)
     return {
         "code": 0,
         "message": "登录成功",
