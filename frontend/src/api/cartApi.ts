@@ -1,3 +1,4 @@
+// frontend/src/api/cartApi.ts
 import type { CartResponse, AddCartResponse } from '../types/cart'
 
 const BASE_URL = '/api'
@@ -11,12 +12,20 @@ function getSessionId(): string {
   return sid
 }
 
+function getAuthHeaders(): Record<string, string> {
+  const token = localStorage.getItem('auth_token')
+  if (token) {
+    return { 'Authorization': `Bearer ${token}` }
+  }
+  return { 'X-Session-Id': getSessionId() }
+}
+
 export async function addToCart(productId: number, quantity: number = 1): Promise<AddCartResponse> {
   const response = await fetch(`${BASE_URL}/cart/add`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'X-Session-Id': getSessionId(),
+      ...getAuthHeaders(),
     },
     body: JSON.stringify({ product_id: productId, quantity }),
   })
@@ -26,7 +35,7 @@ export async function addToCart(productId: number, quantity: number = 1): Promis
 
 export async function getCart(): Promise<CartResponse> {
   const response = await fetch(`${BASE_URL}/cart`, {
-    headers: { 'X-Session-Id': getSessionId() },
+    headers: getAuthHeaders(),
   })
   if (!response.ok) throw new Error(`HTTP error: ${response.status}`)
   return response.json()
@@ -37,7 +46,7 @@ export async function updateCartItem(cartId: number, quantity: number): Promise<
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json',
-      'X-Session-Id': getSessionId(),
+      ...getAuthHeaders(),
     },
     body: JSON.stringify({ cart_id: cartId, quantity }),
   })
@@ -47,7 +56,7 @@ export async function updateCartItem(cartId: number, quantity: number): Promise<
 export async function removeCartItem(cartId: number): Promise<void> {
   const response = await fetch(`${BASE_URL}/cart/remove?cart_id=${cartId}`, {
     method: 'DELETE',
-    headers: { 'X-Session-Id': getSessionId() },
+    headers: getAuthHeaders(),
   })
   if (!response.ok) throw new Error(`HTTP error: ${response.status}`)
 }
