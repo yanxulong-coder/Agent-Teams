@@ -1,7 +1,7 @@
 # 电商商品搜索与筛选平台 - 项目详细文档
 
 > 生成时间：2026-05-17
-> 最后更新：2026-05-17（三期完成）
+> 最后更新：2026-05-17（四期已完成）
 > 项目状态：已启动运行中
 
 ---
@@ -17,6 +17,7 @@
 | 一期 | 已完成 | 商品搜索、分类筛选、价格筛选、无限滚动、骨架屏 |
 | 二期 | 已完成 | 购物车（增删改查）、商品详情弹窗、视觉优化、Toast 通知 |
 | 三期 | 已完成 | 用户认证（JWT）、角色权限、商品图片轮播、性能参数、用户评论、价格bug修复 |
+| 四期 | 已完成 | 管理后台（子管理员管理、商品管理、样式、路由）、购物车用户关联 |
 
 ### 访问地址
 
@@ -138,13 +139,15 @@ Sub-Agents/
         │   ├── productApi.ts          # 商品 API 封装
         │   ├── cartApi.ts             # 购物车 + 商品详情 API 封装
         │   ├── authApi.ts             # 认证 API 封装（三期新增）
-        │   └── productDetailApi.ts    # 图片/参数/评论 API（三期新增）
+        │   ├── productDetailApi.ts    # 图片/参数/评论 API（三期新增）
+        │   └── adminApi.ts           # 管理后台 API 封装（四期新增）
         ├── hooks/
         │   ├── useDebounce.ts         # 防抖 Hook（300ms）
         │   └── useInfiniteScroll.ts   # 无限滚动 Hook
         ├── pages/
         │   ├── Login.tsx              # 登录页面（三期新增）
-        │   └── Register.tsx           # 注册页面（三期新增）
+        │   ├── Register.tsx           # 注册页面（三期新增）
+        │   └── AdminSubAdmins.tsx    # 子管理员管理页面（四期新增）
         ├── components/
         │   ├── SearchBox.tsx          # 搜索框组件
         │   ├── FilterPanel.tsx        # 筛选面板组件
@@ -263,14 +266,20 @@ Sub-Agents/
 | `/api/auth/logout` | POST | 公开 | 登出 |
 | `/api/auth/me` | GET | 已登录 | 获取当前用户信息 |
 
-#### 管理员相关（三期新增）
+#### 管理员相关（三期新增 + 四期扩展）
 
 | 接口 | 方法 | 权限 | 说明 |
 |------|------|------|------|
 | `/api/admin/users` | GET | 子管理员+ | 获取用户列表 |
 | `/api/admin/users/{id}` | DELETE | 子管理员+ | 禁用用户 |
+| `/api/admin/sub-admins` | GET | 仅超级管理员 | 获取子管理员列表（四期） |
 | `/api/admin/sub-admins` | POST | 仅超级管理员 | 创建子管理员 |
+| `/api/admin/sub-admins/{id}` | PUT | 仅超级管理员 | 更新子管理员（四期） |
 | `/api/admin/sub-admins/{id}` | DELETE | 仅超级管理员 | 移除子管理员 |
+| `/api/admin/products` | GET | 子管理员+ | 获取商品列表（四期） |
+| `/api/admin/products` | POST | 子管理员+ | 创建商品（四期） |
+| `/api/admin/products/{id}` | PUT | 子管理员+ | 更新商品（四期） |
+| `/api/admin/products/{id}` | DELETE | 子管理员+ | 删除商品（四期） |
 | `/api/admin/products/{id}/images` | POST | 子管理员+ | 添加商品图片 |
 | `/api/admin/products/{id}/specs` | POST | 子管理员+ | 添加商品参数 |
 
@@ -513,7 +522,7 @@ uvicorn app.main:app --reload --port 8000
 | `backend/app/utils/auth.py` | JWT + bcrypt 工具函数（三期） |
 | `backend/app/seed.py` | 种子数据脚本（52 商品 + 6 用户 + 图片/参数/评论） |
 
-### 前端文件（33 个）
+### 前端文件（35 个）
 
 | 文件 | 说明 |
 |------|------|
@@ -533,10 +542,12 @@ uvicorn app.main:app --reload --port 8000
 | `frontend/src/api/cartApi.ts` | 购物车 + 商品详情 API 封装 |
 | `frontend/src/api/authApi.ts` | 认证 API 封装（三期） |
 | `frontend/src/api/productDetailApi.ts` | 图片/参数/评论 API（三期） |
+| `frontend/src/api/adminApi.ts` | 管理后台 API 封装（四期） |
 | `frontend/src/hooks/useDebounce.ts` | 防抖 Hook（300ms） |
 | `frontend/src/hooks/useInfiniteScroll.ts` | 无限滚动 Hook |
 | `frontend/src/pages/Login.tsx` | 登录页面（三期） |
 | `frontend/src/pages/Register.tsx` | 注册页面（三期） |
+| `frontend/src/pages/AdminSubAdmins.tsx` | 子管理员管理页面（四期） |
 | `frontend/src/components/SearchBox.tsx` | 搜索框组件 |
 | `frontend/src/components/FilterPanel.tsx` | 筛选面板组件 |
 | `frontend/src/components/ProductCard.tsx` | 商品卡片组件 |
@@ -624,6 +635,19 @@ uvicorn app.main:app --reload --port 8000
 | 价格显示 | 商品卡片和详情页价格只有一个 ¥ | 已通过 |
 | 导航栏认证 | 未登录显示登录/注册，已登录显示用户名+退出 | 已通过 |
 
+### 四期功能
+
+| 功能 | 验收标准 | 状态 |
+|------|----------|------|
+| 管理后台布局 | AdminLayout 组件，侧边栏导航 | 已完成 |
+| 子管理员管理 | 创建、编辑、删除、启用/禁用子管理员 | 已完成 |
+| 管理 API 封装 | adminApi.ts 封装所有管理接口 | 已完成 |
+| 商品管理页面 | 商品 CRUD、图片、参数管理 | 已完成 |
+| 管理页面样式 | 统一的管理后台样式 | 已完成 |
+| 路由集成 | App.tsx 添加管理路由 | 已完成 |
+| 购物车用户关联 | JWT认证、session_id双标识、登录合并购物车 | 已完成 |
+| 数据库迁移 | cart_items表添加user_id字段、索引优化 | 已完成 |
+
 ---
 
 ## 十、已知限制与后续优化
@@ -634,7 +658,6 @@ uvicorn app.main:app --reload --port 8000
 2. **搜索**：使用 SQL LIKE 替代 Elasticsearch，无分词、无相关性排序
 3. **图片**：使用渐变色值替代真实图片 URL
 4. **支付**：结算按钮仅弹出提示，无实际支付流程
-5. **管理员后台**：仅基础框架，用户管理/商品管理界面待完善
 
 ### 后续优化建议
 
@@ -644,7 +667,6 @@ uvicorn app.main:app --reload --port 8000
 4. 添加商品排序功能（价格升降序、销量排序）
 5. 添加搜索历史与热门搜索
 6. 添加订单管理功能
-7. 完善管理员后台界面（用户管理、商品管理）
-8. 添加个人中心页面（修改信息、查看订单）
-9. 添加 E2E 测试
-10. 添加商品收藏功能
+7. 添加个人中心页面（修改信息、查看订单）
+8. 添加 E2E 测试
+9. 添加商品收藏功能

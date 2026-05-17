@@ -53,7 +53,22 @@ async def add_to_cart(identifier, identifier_type: str, product_id: int, quantit
             session.add(new_item)
 
         await session.commit()
-        return {"product_id": product_id, "quantity": quantity}
+
+        # Return full cart item data
+        if existing_item:
+            cart_item = existing_item
+        else:
+            cart_item = new_item
+
+        return {
+            "cart_id": cart_item.id,
+            "product_id": product_id,
+            "product_name": product.name,
+            "price": product.price,
+            "quantity": cart_item.quantity,
+            "subtotal": product.price * cart_item.quantity,
+            "image_url": product.image_url,
+        }
 
 
 async def get_cart(identifier, identifier_type: str):
