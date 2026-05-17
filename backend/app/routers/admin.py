@@ -95,3 +95,68 @@ async def delete_sub_admin(
     user.role = "user"
     await db.commit()
     return {"code": 0, "message": "子管理员已移除", "data": None}
+
+
+@router.get("/sub-admins")
+async def get_sub_admins(
+    current_user: User = Depends(require_role("super_admin")),
+    db: AsyncSession = Depends(get_db),
+):
+    """获取子管理员列表（仅主管理员）"""
+    result = await db.execute(select(User).where(User.role == "sub_admin"))
+    sub_admins = result.scalars().all()
+    return {
+        "code": 0,
+        "message": "success",
+        "data": [
+            {
+                "id": u.id,
+                "username": u.username,
+                "email": u.email,
+                "phone": u.phone,
+                "is_active": u.is_active,
+                "created_at": str(u.created_at),
+            }
+            for u in sub_admins
+        ],
+    }
+
+
+@router.put("/sub-admins/{user_id}")
+async def update_sub_admin(
+    user_id: int,
+    data: dict,
+    current_user: User = Depends(require_role("super_admin")),
+    db: AsyncSession = Depends(get_db),
+):
+    """修改子管理员信息（仅主管理员）"""
+    result = await db.execute(select(User).where(User.id == user_id))
+    user = result.scalar_one_or_none()
+    if not user:
+        return {"code": 1, "message": "用户不存在", "data": None}
+    if user.role != "sub_admin":
+        return {"code": 1, "message": "该用户不是子管理员", "data": None}
+
+    # 更新字段
+    if "password" in data and data["password"]:
+        user.password_hash = hash_password(data["password"])
+    if "email" in data:
+        user.email = data["email"]
+    if "phone" in data:
+        user.phone = data["phone"]
+    if "is_active" in data:
+        user.is_active = data["is_active"]
+
+    await db.commit()
+    await db.refresh(user)
+    return {
+        "code": 0,
+        "message": "子管理员信息已更新",
+        "data": {
+            "id": user.id,
+            "username": user.username,
+            "email": user.email,
+            "phone": user.phone,
+            "is_active": user.is_active,
+        },
+    }
