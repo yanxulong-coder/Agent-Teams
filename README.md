@@ -1,107 +1,243 @@
-# 项目概述：基于多智能体协作的个人开发效能提升实践
+# 电商商品搜索与筛选平台
 
-**🔗 仿照项目链接：**  
-[https://www.cnblogs.com/AISecurity/articles/19610891](https://www.cnblogs.com/AISecurity/articles/19610891)
-
-## 快速实现介绍
-
-本项目采用 **CCB（Claude-Codex-Bridge）框架** 快速搭建多智能体协作开发环境，整体实现分为四个步骤：
-
-### 第一步：环境准备
-- 安装 Claude Code、Open Code、Gemini 三个智能体的命令行工具
-- 配置统一底层模型为 `Mimo-v2-pro`
-- 在同一台机器上开启三个 tmux 窗格，分别运行三个智能体
-
-### 第二步：框架配置
-- 下载并配置 CCB 框架，设置 `/ask`、`/pend`、`/ping` 异步通信命令
-- 定义角色分工：Claude Code 为管理者，Open Code 为后端执行者，Gemini 为前端执行者
-- 配置降级策略和输出规范（统一为 `changedFiles / diffSummary / testResults / risks` 格式）
-
-### 第三步：任务执行
-- 管理者输入 Prompt：**“根据 md 创建一个简单的电商网页”**
-- 管理者执行五步决策链（需求理解 → 任务拆分 → 分配与降级 → 交叉审计 → 最终验收）
-- 两个执行者并行工作，生成前后端代码
-
-### 第四步：结果整合
-- 管理者回收两个执行者的输出
-- 通过交叉审计互相审查代码质量
-- 合并代码变更，输出最终可部署的电商网页
-
-**⏱ 整体耗时**：从环境配置到最终输出，**两天内完成**，实际编码协作时间仅**半天**。
+> 基于 **Claude Code Agent Teams** 多智能体协作开发，12 期迭代，2 天完成全栈电商系统
 
 ---
 
-本项目利用**Claude Code**、**Open Code**和**Gemini**三个智能体，底层统一采用**Mimo-v2-pro**模型，在**两天**时间内构建了一套多智能体协作开发框架，累计消耗**1,872,778 Token**。
+## 项目简介
 
-## 一、核心痛点
+本项目是一个功能完整的电商商品搜索与筛选平台，采用 **CC Agent Teams（Claude Code 多智能体协作）** 模式开发。通过将 Claude Code 组织为"一人三角色"的虚拟协作团队，实现了从需求分析到代码交付的全流程自动化。
 
-单一AI模型在复杂开发任务中存在明显的能力局限：
+### 核心能力
 
-- **Claude Code**：推理能力强但执行效率偏低
-- **Open Code**：代码生成速度优秀但缺乏全局规划视野
-- **Gemini**：拥有长上下文优势但在特定任务上不够专注
+- **全文搜索**：Elasticsearch 8.11.0 支持中文商品搜索，fallback 到 SQL LIKE
+- **购物车系统**：会话隔离 + 用户关联，支持增删改查
+- **用户认证**：JWT + bcrypt，三级角色权限（超级管理员 / 子管理员 / 普通用户）
+- **管理后台**：商品 CRUD、子管理员管理、交易额分析
+- **订单系统**：从购物车结算、模拟支付、订单管理
+- **评论系统**：用户真实评论、星级评分
 
-开发者若仅依赖单个模型，往往需要反复调整提示词、手动切换工具、碎片化整合结果，导致上下文断裂、思路混乱、效率低下。
+---
 
-本项目通过将三个智能体组织为 **“一人三角色”** 的虚拟协作团队，让个人开发者也能享受到多智能体分工带来的效率红利。
+## 技术栈
 
-## 二、核心逻辑流
+| 层级 | 技术 | 版本 |
+|------|------|------|
+| **后端框架** | FastAPI | 0.104.1 |
+| **ORM** | SQLAlchemy (async) | 2.0.23 |
+| **数据库** | PostgreSQL | 15 |
+| **搜索引擎** | Elasticsearch | 8.11.0 |
+| **DB 驱动** | asyncpg | >=0.29.0 |
+| **认证** | JWT + bcrypt | PyJWT >=2.8.0 |
+| **前端框架** | React + TypeScript | 18 / 5.2 |
+| **构建工具** | Vite | 5.0 |
+| **容器化** | Docker Compose | - |
 
-### 2.1 角色分工
+---
+
+## CC Agent Teams 实现方式
+
+### 角色分工
 
 | 角色 | 智能体 | 职责 |
 |------|--------|------|
-| 管理者/架构师 | Claude Code | 需求分析、任务拆分、代码审查、最终验收（不直接编写业务代码） |
-| 后端执行者 | Open Code | API实现、数据库操作、单元测试 |
-| 前端执行者 | Gemini | 页面组件、交互逻辑、表单验证 |
+| 管理者/架构师 | Claude Code | 需求分析、任务拆分、代码审查、最终验收 |
+| 后端执行者 | Claude Code (subagent) | API 实现、数据库操作、ES 集成 |
+| 前端执行者 | Claude Code (subagent) | 页面组件、交互逻辑、样式开发 |
 
-三者通过 **CCB框架** 的 `/ask`、`/pend`、`/ping` 命令实现异步通信：
+### 五步决策链
 
-- 管理者委托任务后立即获得任务ID
-- 两个执行者独立工作（在同一台机器的三个tmux窗格中并行运行）
-- 管理者随后回收结果
+1. **需求理解**：区分现实问题与想象问题，拒绝过度设计
+2. **任务拆分**：将任务拆分为前后端独立子任务
+3. **分配与降级**：根据任务类型分配执行者，设置降级策略
+4. **交叉审计**：执行者互相审查代码质量
+5. **最终验收**：检查接口对齐、安全风险和测试覆盖
 
-### 2.2 长链推理（五步决策链）
+### 输出规范
 
-Claude Code 作为管理者执行完整的五步决策链：
+所有输出统一为 `changedFiles / diffSummary / testResults / risks` 格式，确保结果可整合、可追溯。
 
-1. **需求理解**：应用 Linus 三问原则，区分现实问题与想象问题，拒绝过度设计
-2. **任务拆分**：将任务拆分为前后端独立子任务，明确文件依赖和执行顺序
-3. **分配与降级**：根据任务类型分配执行者，并设置降级策略
-4. **交叉审计**：回收结果后，让 Open Code 审查 Gemini 的前端代码，同时让 Gemini 审查 Open Code 的后端设计
-5. **最终验收**：检查接口对齐、安全风险和测试覆盖，输出可合并的代码变更
+---
 
-> 交叉审计这种 **“互相挑刺”** 的机制比单个模型自我审查有效得多，能够发现更多潜在问题。
+## 开发阶段（12 期迭代）
 
-### 2.3 降级与闭环验证
-
-| 场景 | 处理策略 |
-|------|----------|
-| 任一执行者不可用 | 另一执行者自动接管对应任务（注明“降级接管”） |
-| 两者均不可用 | 暂停编码，等待恢复 |
-| 方案分歧 | 以基准测试结果和验收标准为裁决依据 |
-
-**输出规范**：所有输出统一为 `changedFiles / diffSummary / testResults / risks` 格式，确保结果可整合、可追溯。
-
-## 三、项目成果
-
-| 指标 | 成果 |
+| 阶段 | 功能 |
 |------|------|
-| 开发周期 | 2天 |
-| Token 消耗 | 1,872,778 |
-| 底层模型 | Mimo-v2-pro（统一） |
+| 一期 | 商品搜索、分类筛选、价格筛选、无限滚动、骨架屏 |
+| 二期 | 购物车（增删改查）、商品详情弹窗、视觉优化、Toast 通知 |
+| 三期 | 用户认证（JWT）、角色权限、商品图片轮播、性能参数、用户评论 |
+| 四期 | 管理后台（子管理员管理、商品管理、样式、路由） |
+| 五期 | 购物车状态管理修复、后端 API 验证、前后端功能联调 |
+| 六期 | 管理后台弹窗修复、导航栏遮挡修复 |
+| 七期 | 清空预设评论、管理员登录跳转优化 |
+| 八期 | 弹窗加宽、购物车角标、图片上传、商品编辑优化、真实图片 |
+| 九期 | 弹窗进一步加宽、图片预览功能、数据同步修复 |
+| 十期 | 弹窗深度修复、图片显示修复、子管理员删除修复、全面测试 |
+| 十一期 | 订单结算系统、交易额分析、购物车图片显示 |
+| 十二期 | PostgreSQL 迁移、Elasticsearch 搜索集成、Docker 环境配置 |
 
-**效能提升**：
+---
 
-- 原本需要一个周末才能完成的全栈功能开发 → **压缩至半天内完成**
-- 代码质量通过交叉审计得到显著提升
-- 降级机制确保单一模型偶尔不稳定时，整体进度不阻塞
+## 项目结构
 
-> **💡 Token 消耗说明**：  
-> 为控制 Token 消耗，本次实践输入的 Prompt 为：**“根据 md 创建一个简单的电商网页”**。  
-> 因此最终产出的电商网页仅包含**简单的 UI 和基础交互**，未实现完整的后端服务和数据库集成。  
-> 所有 Token 主要消耗于多智能体间的任务分发、代码生成、交叉审计和结果回收等协作流程本身。
+```
+Sub-Agents/
+├── PROJECT.md                          # 项目详细文档
+├── backend/                            # 后端服务
+│   ├── docker-compose.yml              # Docker 配置（PostgreSQL + Elasticsearch）
+│   ├── requirements.txt                # Python 依赖
+│   ├── .env                            # 环境变量配置
+│   └── app/
+│       ├── main.py                     # FastAPI 应用入口
+│       ├── config.py                   # 配置（数据库连接等）
+│       ├── database.py                 # SQLAlchemy 引擎与会话
+│       ├── models/                     # 数据模型（Product, Cart, User, Order...）
+│       ├── schemas/                    # Pydantic 验证模型
+│       ├── services/                   # 业务逻辑（ES 搜索、购物车）
+│       ├── routers/                    # API 路由（商品、购物车、认证、管理、订单）
+│       ├── utils/                      # 工具函数（JWT + bcrypt）
+│       └── seed.py                     # 种子数据脚本（52 商品 + 6 用户）
+│
+└── frontend/                           # 前端应用
+    └── src/
+        ├── api/                        # API 封装（商品、购物车、认证、管理、订单）
+        ├── components/                 # 组件（SearchBox, CartDrawer, ProductDetailModal...）
+        ├── pages/                      # 页面（Login, Register, Checkout, Orders, Admin...）
+        ├── hooks/                      # 自定义 Hooks（useDebounce, useInfiniteScroll）
+        ├── types/                      # TypeScript 类型定义
+        └── styles/                     # 全局样式（暖橙色电商主题）
+```
 
-## 四、核心结论
+---
 
-本实践证明了：**即使只有一个人、统一的底层模型，通过科学的智能体角色分工和协作流程设计，也能实现远超单模型使用的开发效能。**
+## QuickStart
+
+### 前置条件
+
+- Python 3.12+
+- Node.js 18+
+- Docker Desktop（已安装并启动）
+
+### 1. 启动基础设施
+
+```bash
+cd backend
+docker-compose up -d
+```
+
+启动 PostgreSQL 15（端口 5432）和 Elasticsearch 8.11.0（端口 9200）。
+
+### 2. 安装后端依赖
+
+```bash
+cd backend
+pip install -r requirements.txt
+```
+
+### 3. 配置环境变量
+
+创建 `backend/.env`：
+
+```env
+DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5432/ecommerce
+ELASTICSEARCH_URL=http://localhost:9200
+ES_INDEX_NAME=products
+```
+
+### 4. 启动后端
+
+```bash
+cd backend
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+首次启动会自动：
+- 创建数据库表
+- 初始化 Elasticsearch 索引
+- 生成种子数据（52 商品 + 6 用户 + 图片/参数）
+- 同步商品到 Elasticsearch
+
+### 5. 启动前端
+
+```bash
+cd frontend
+npm install
+npm run dev -- --host 0.0.0.0 --port 3000
+```
+
+### 6. 访问系统
+
+| 服务 | 地址 |
+|------|------|
+| 前端页面 | http://localhost:3000 |
+| 后端 API | http://localhost:8000 |
+| API 文档 | http://localhost:8000/docs |
+
+### 预设账号
+
+| 角色 | 用户名 | 密码 |
+|------|--------|------|
+| 超级管理员 | yanxulong | 123456 |
+| 测试用户 | 张三/李四/王五/赵六/钱七 | 123456 |
+
+---
+
+## API 概览
+
+| 模块 | 接口 | 说明 |
+|------|------|------|
+| 商品搜索 | `GET /api/products/search` | 关键词/分类/价格/分页 |
+| 商品详情 | `GET /api/products/{id}` | 含图片、参数、评论 |
+| 购物车 | `GET/POST/PUT/DELETE /api/cart` | 增删改查 |
+| 用户认证 | `POST /api/auth/login` | JWT 登录 |
+| 订单系统 | `POST /api/orders/create` | 从购物车创建订单 |
+| 管理后台 | `GET/POST/PUT/DELETE /api/admin/*` | 商品、子管理员管理 |
+| 交易统计 | `GET /api/orders/stats` | 交易额分析 |
+
+---
+
+## Docker 服务
+
+| 服务 | 镜像 | 端口 | 用途 |
+|------|------|------|------|
+| PostgreSQL | postgres:15 | 5432 | 主数据库 |
+| Elasticsearch | elasticsearch:8.11.0 | 9200 | 全文搜索引擎 |
+
+---
+
+## 关键实现细节
+
+### Elasticsearch 搜索策略
+
+搜索优先使用 Elasticsearch 全文搜索，ES 不可用时自动 fallback 到数据库 LIKE 查询，确保系统韧性。
+
+```python
+# product_service.py
+async def search(q, category, min_price, max_price, page, size):
+    try:
+        return await es_service.search_products(...)
+    except Exception:
+        pass
+    # Fallback to database LIKE query
+```
+
+### 商品 CRUD 自动同步
+
+商品的创建、更新、删除操作自动同步到 Elasticsearch，保证搜索索引与数据库一致。
+
+### 购物车双标识
+
+购物车支持会话隔离（session_id）和用户关联（user_id），登录后自动合并购物车数据。
+
+---
+
+## 已知限制
+
+1. **支付**：模拟支付流程，无实际支付网关集成
+2. **搜索分词**：Elasticsearch 标准分词器对中文支持有限，可安装 IK 分词器插件优化
+
+---
+
+## 许可证
+
+MIT

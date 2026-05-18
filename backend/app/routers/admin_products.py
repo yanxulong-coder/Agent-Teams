@@ -12,6 +12,7 @@ from app.models.product_image import ProductImage
 from app.models.product_spec import ProductSpec
 from app.models.user import User
 from app.utils.auth import require_role
+from app.services.elasticsearch_service import index_product, delete_product as es_delete_product
 
 # 图片上传目录
 UPLOAD_DIR = Path("static/images")
@@ -88,6 +89,22 @@ async def create_product(
     db.add(product)
     await db.commit()
     await db.refresh(product)
+
+    # 同步到 Elasticsearch
+    try:
+        await index_product({
+            "id": product.id,
+            "name": product.name,
+            "category": product.category,
+            "price": product.price,
+            "image_url": product.image_url,
+            "description": product.description,
+            "stock": product.stock,
+            "created_at": product.created_at.isoformat() if product.created_at else None,
+        })
+    except Exception:
+        pass
+
     return {
         "code": 0,
         "message": "商品创建成功",
@@ -127,6 +144,22 @@ async def update_product(
 
     await db.commit()
     await db.refresh(product)
+
+    # 同步到 Elasticsearch
+    try:
+        await index_product({
+            "id": product.id,
+            "name": product.name,
+            "category": product.category,
+            "price": product.price,
+            "image_url": product.image_url,
+            "description": product.description,
+            "stock": product.stock,
+            "created_at": product.created_at.isoformat() if product.created_at else None,
+        })
+    except Exception:
+        pass
+
     return {
         "code": 0,
         "message": "商品更新成功",
@@ -155,6 +188,13 @@ async def delete_product(
 
     await db.delete(product)
     await db.commit()
+
+    # 从 Elasticsearch 删除
+    try:
+        await es_delete_product(product_id)
+    except Exception:
+        pass
+
     return {"code": 0, "message": "商品删除成功", "data": None}
 
 

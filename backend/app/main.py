@@ -1,3 +1,6 @@
+import os
+os.environ["PYTHONIOENCODING"] = "utf-8"
+
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -7,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 
 from app.database import engine, Base, async_session
+from app.services.elasticsearch_service import create_index, close_es
 from app.routers.products import router as products_router
 from app.routers.cart import router as cart_router
 from app.routers.auth import router as auth_router
@@ -22,8 +26,16 @@ STATIC_DIR.mkdir(parents=True, exist_ok=True)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # 创建数据库表
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+
+    # 初始化 Elasticsearch 索引
+    try:
+        await create_index()
+        print("Elasticsearch index created/verified.")
+    except Exception as e:
+        print(f"Elasticsearch init warning: {e}")
 
     # Seed super admin
     async with async_session() as session:
@@ -46,6 +58,7 @@ async def lifespan(app: FastAPI):
     await seed()
 
     yield
+    await close_es()
     await engine.dispose()
 
 

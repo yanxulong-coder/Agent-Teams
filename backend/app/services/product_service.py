@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import async_session
 from app.models.product import Product
+from app.services import elasticsearch_service as es_service
 
 
 async def get_by_id(product_id: int) -> dict | None:
@@ -31,6 +32,20 @@ async def search(
     page: int = 1,
     size: int = 20,
 ) -> dict:
+    # 优先使用 Elasticsearch
+    try:
+        return await es_service.search_products(
+            q=q,
+            category=category,
+            min_price=min_price,
+            max_price=max_price,
+            page=page,
+            size=size,
+        )
+    except Exception:
+        pass
+
+    # Fallback 到数据库 LIKE 查询
     async with async_session() as session:
         query = select(Product)
         count_query = select(func.count(Product.id))

@@ -32,6 +32,7 @@ async def create_index():
                     "price": {"type": "float"},
                     "image_url": {"type": "keyword"},
                     "description": {"type": "text"},
+                    "stock": {"type": "integer"},
                     "created_at": {"type": "date"},
                 }
             }
@@ -46,6 +47,14 @@ async def index_product(product: dict):
         id=product["id"],
         document=product,
     )
+
+
+async def delete_product(product_id: int):
+    client = await get_es()
+    try:
+        await client.delete(index=settings.ES_INDEX_NAME, id=product_id)
+    except Exception:
+        pass  # 文档不存在时忽略
 
 
 async def refresh_index():

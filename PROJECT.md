@@ -1,14 +1,14 @@
 # 电商商品搜索与筛选平台 - 项目详细文档
 
 > 生成时间：2026-05-17
-> 最后更新：2026-05-18（十一期优化完成）
+> 最后更新：2026-05-18（十二期迁移完成）
 > 项目状态：已启动运行中
 
 ---
 
 ## 一、项目概述
 
-本项目是一个电商商品搜索与筛选平台，支持关键词搜索、分类筛选、价格区间筛选、无限滚动加载、购物车管理、商品详情查看、用户认证与权限管理、商品评论系统。项目采用前后端分离架构，前端使用 React + TypeScript，后端使用 FastAPI + SQLite。
+本项目是一个电商商品搜索与筛选平台，支持关键词搜索、分类筛选、价格区间筛选、无限滚动加载、购物车管理、商品详情查看、用户认证与权限管理、商品评论系统。项目采用前后端分离架构，前端使用 React + TypeScript，后端使用 FastAPI + PostgreSQL + Elasticsearch。
 
 ### 开发阶段
 
@@ -25,6 +25,7 @@
 | 九期 | 已完成 | 弹窗进一步加宽、图片预览功能、数据同步修复、子管理员ID显示优化 |
 | 十期 | 已完成 | 弹窗深度修复、图片显示修复、子管理员删除修复、全面测试 |
 | 十一期 | 已完成 | 订单结算系统、交易额分析、购物车图片显示 |
+| 十二期 | 已完成 | PostgreSQL 迁移、Elasticsearch 搜索集成、Docker 环境配置 |
 
 ### 访问地址
 
@@ -53,7 +54,8 @@
 | Python | 3.12 | 运行环境 |
 | FastAPI | 0.104.1 | Web 框架 |
 | SQLAlchemy (async) | 2.0.23 | ORM |
-| aiosqlite | 0.19.0 | 异步 SQLite 驱动 |
+| asyncpg | >=0.29.0 | 异步 PostgreSQL 驱动 |
+| elasticsearch[async] | >=8.11.0,<9.0.0 | Elasticsearch 异步客户端 |
 | Pydantic | 2.5.2 | 数据验证 |
 | uvicorn | 0.24.0 | ASGI 服务器 |
 | PyJWT | >=2.8.0 | JWT 令牌生成与验证（三期新增） |
@@ -73,9 +75,9 @@
 
 | 组件 | 原始设计 | 实际实现 | 原因 |
 |------|----------|----------|------|
-| 数据库 | PostgreSQL 15 | SQLite | 本机无 Docker/PostgreSQL |
-| 搜索引擎 | Elasticsearch 8.x | SQLAlchemy LIKE 查询 | 本机无 Docker/Elasticsearch |
-| ORM | SQLAlchemy + asyncpg | SQLAlchemy + aiosqlite | 数据库适配 |
+| 数据库 | PostgreSQL 15 | PostgreSQL 15 | 十二期迁移完成 |
+| 搜索引擎 | Elasticsearch 8.x | Elasticsearch 8.11.0 | 十二期迁移完成 |
+| ORM | SQLAlchemy + asyncpg | SQLAlchemy + asyncpg | 十二期迁移完成 |
 
 ---
 
@@ -85,10 +87,10 @@
 Sub-Agents/
 ├── PROJECT.md                          # 本文档
 ├── backend/                            # 后端服务
-│   ├── docker-compose.yml              # Docker 配置（备用）
+│   ├── docker-compose.yml              # Docker 配置（PostgreSQL + Elasticsearch）
 │   ├── requirements.txt                # Python 依赖
 │   ├── README.md                       # 后端说明文档
-│   ├── ecommerce.db                    # SQLite 数据库文件（运行后生成）
+│   ├── .env                            # 环境变量配置
 │   ├── app/
 │   │   ├── __init__.py
 │   │   ├── main.py                     # FastAPI 应用入口
@@ -478,26 +480,40 @@ interface Review {
 ### 快速启动（当前已运行）
 
 ```bash
-# 后端（已在 8000 端口运行）
+# 1. 启动 Docker 服务（PostgreSQL + Elasticsearch）
 cd backend
+docker-compose up -d
+
+# 2. 安装依赖
 pip install -r requirements.txt
-python -m app.seed          # 初始化数据（仅首次）
+
+# 3. 初始化数据（仅首次）
+python -m app.seed
+
+# 4. 启动后端
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 
-# 前端（已在 3000 端口运行）
+# 5. 启动前端
 cd frontend
 npm install
 npm run dev -- --host 0.0.0.0 --port 3000
 ```
 
-### 使用 Docker 启动（原始设计）
+### Docker 服务
 
-```bash
-cd backend
-docker-compose up -d         # 启动 PostgreSQL + Elasticsearch
-pip install -r requirements.txt
-python -m app.seed
-uvicorn app.main:app --reload --port 8000
+| 服务 | 镜像 | 端口 | 用途 |
+|------|------|------|------|
+| PostgreSQL | postgres:15 | 5432 | 主数据库 |
+| Elasticsearch | elasticsearch:8.11.0 | 9200 | 全文搜索引擎 |
+
+### 环境变量配置
+
+创建 `backend/.env` 文件：
+
+```env
+DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5432/ecommerce
+ELASTICSEARCH_URL=http://localhost:9200
+ES_INDEX_NAME=products
 ```
 
 ---
@@ -848,19 +864,61 @@ uvicorn app.main:app --reload --port 8000
 
 ---
 
+### 十二期优化
+
+| 功能 | 验收标准 | 状态 |
+|------|----------|------|
+| PostgreSQL 迁移 | 数据库从 SQLite 迁移到 PostgreSQL 15 | 已完成 |
+| Elasticsearch 集成 | 搜索从 SQL LIKE 迁移到 Elasticsearch 全文搜索 | 已完成 |
+| Docker 环境配置 | 使用 docker-compose 启动 PostgreSQL 和 Elasticsearch | 已完成 |
+| 商品 CRUD 同步 | 创建/更新/删除商品时自动同步到 Elasticsearch | 已完成 |
+| 种子数据同步 | 种子脚本运行后自动同步所有商品到 Elasticsearch | 已完成 |
+
+**优化内容：**
+1. 安装 Docker Desktop 并配置镜像加速
+2. 使用 docker-compose 启动 PostgreSQL 15 和 Elasticsearch 8.11.0
+3. 将数据库驱动从 aiosqlite 迁移到 asyncpg
+4. 将搜索从 SQLAlchemy LIKE 查询迁移到 Elasticsearch 全文搜索
+5. 更新配置文件支持 PostgreSQL 和 Elasticsearch 连接
+6. 在商品 CRUD 操作中自动同步数据到 Elasticsearch
+7. 更新种子脚本以支持 PostgreSQL 和 Elasticsearch 同步
+
+**修改文件：**
+- `backend/requirements.txt` - 移除 aiosqlite，添加 asyncpg 和 elasticsearch[async]
+- `backend/app/config.py` - 添加 PostgreSQL 和 Elasticsearch 配置
+- `backend/.env` - 新建环境变量配置文件
+- `backend/app/database.py` - 移除 SQLite 特殊参数
+- `backend/app/services/elasticsearch_service.py` - 添加 delete_product 函数
+- `backend/app/services/product_service.py` - 集成 Elasticsearch 搜索
+- `backend/app/main.py` - 添加 Elasticsearch 初始化和关闭
+- `backend/app/routers/admin_products.py` - 商品 CRUD 同步 Elasticsearch
+- `backend/app/seed.py` - 添加 Elasticsearch 同步逻辑
+
+**验证结果：**
+- PostgreSQL 连接正常，数据完整（52 个商品、6 个用户）
+- Elasticsearch 索引正常，搜索功能正常（支持中文搜索）
+- 商品 CRUD 操作自动同步到 Elasticsearch
+- 前端搜索功能正常工作
+
+---
+
 ## 十、已知限制与后续优化
 
 ### 当前限制
 
-1. **数据库**：使用 SQLite 替代 PostgreSQL，不支持高并发写入
-2. **搜索**：使用 SQL LIKE 替代 Elasticsearch，无分词、无相关性排序
-3. **支付**：使用模拟支付流程，无实际支付网关集成
+1. **支付**：使用模拟支付流程，无实际支付网关集成
+2. **搜索**：Elasticsearch 标准分词器对中文支持有限，可考虑安装 IK 分词器插件
 
 ### 后续优化建议
 
-1. 部署 PostgreSQL + Elasticsearch 以获得更好的搜索性能
-2. 接入真实支付系统（支付宝/微信支付）
-3. 添加商品排序功能（价格升降序、销量排序）
+1. 接入真实支付系统（支付宝/微信支付）
+2. 添加商品排序功能（价格升降序、销量排序）
+3. 安装 Elasticsearch IK 分词器以提升中文搜索质量
+4. 添加搜索历史与热门搜索
+5. 添加个人中心页面（修改个人信息）
+6. 添加 E2E 测试
+7. 添加商品收藏功能
+8. 图片上传添加CDN集成和图片压缩
 4. 添加搜索历史与热门搜索
 5. 添加个人中心页面（修改个人信息）
 6. 添加 E2E 测试

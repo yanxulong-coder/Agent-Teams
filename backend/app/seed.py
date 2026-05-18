@@ -1,3 +1,6 @@
+import os
+os.environ["PYTHONIOENCODING"] = "utf-8"
+
 import asyncio
 import random
 from datetime import datetime, timedelta
@@ -9,6 +12,7 @@ from app.models.product_image import ProductImage
 from app.models.product_spec import ProductSpec
 from app.models.review import Review
 from app.utils.auth import hash_password
+from app.services.elasticsearch_service import index_product, refresh_index
 
 PRODUCTS = [
     {"name": "无线蓝牙耳机", "category": "数码配件", "price": 299, "description": "高品质无线蓝牙耳机，支持主动降噪，续航长达30小时，佩戴舒适，音质出色。"},
@@ -269,6 +273,8 @@ async def seed():
             img_count = await session.execute(select(func.count(ProductImage.id)))
             if (img_count.scalar() or 0) == 0:
                 await _seed_extension_data(session)
+            # 同步到 ES
+            await _sync_products_to_es(session)
             return
 
         # Seed products
@@ -298,6 +304,9 @@ async def seed():
 
         # Seed extension data
         await _seed_extension_data(session)
+
+        # 同步到 ES
+        await _sync_products_to_es(session)
 
 
 async def _seed_extension_data(session):
@@ -365,6 +374,29 @@ async def _seed_extension_data(session):
     # 评论功能保留，但不生成预设评论
     # 所有评论由用户在系统中真实发表
     print("Review seeding skipped - reviews will be created by real users.")
+
+
+async def _sync_products_to_es(session):
+    """将所有商品同步到 Elasticsearch"""
+    from sqlalchemy import select
+    try:
+        result = await session.execute(select(Product))
+        products = result.scalars().all()
+        for product in products:
+            await index_product({
+                "id": product.id,
+                "name": product.name,
+                "category": product.category,
+                "price": product.price,
+                "image_url": product.image_url,
+                "description": product.description,
+                "stock": product.stock,
+                "created_at": product.created_at.isoformat() if product.created_at else None,
+            })
+        await refresh_index()
+        print(f"Synced {len(products)} products to Elasticsearch.")
+    except Exception as e:
+        print(f"Elasticsearch sync warning: {e}")
 
 
 if __name__ == "__main__":
