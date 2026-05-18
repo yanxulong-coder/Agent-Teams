@@ -1,7 +1,7 @@
 # 电商商品搜索与筛选平台 - 项目详细文档
 
 > 生成时间：2026-05-17
-> 最后更新：2026-05-17（四期已完成）
+> 最后更新：2026-05-18（十一期优化完成）
 > 项目状态：已启动运行中
 
 ---
@@ -18,6 +18,13 @@
 | 二期 | 已完成 | 购物车（增删改查）、商品详情弹窗、视觉优化、Toast 通知 |
 | 三期 | 已完成 | 用户认证（JWT）、角色权限、商品图片轮播、性能参数、用户评论、价格bug修复 |
 | 四期 | 已完成 | 管理后台（子管理员管理、商品管理、样式、路由）、购物车用户关联 |
+| 五期 | 已完成 | 购物车状态管理修复、后端API验证、前后端功能联调 |
+| 六期 | 已完成 | 管理后台弹窗修复、导航栏遮挡修复 |
+| 七期 | 已完成 | 清空预设评论、管理员登录跳转优化 |
+| 八期 | 已完成 | 弹窗加宽、购物车角标、图片上传、商品编辑优化、真实图片 |
+| 九期 | 已完成 | 弹窗进一步加宽、图片预览功能、数据同步修复、子管理员ID显示优化 |
+| 十期 | 已完成 | 弹窗深度修复、图片显示修复、子管理员删除修复、全面测试 |
+| 十一期 | 已完成 | 订单结算系统、交易额分析、购物车图片显示 |
 
 ### 访问地址
 
@@ -94,7 +101,8 @@ Sub-Agents/
 │   │   │   ├── user.py                 # User 数据模型（三期新增）
 │   │   │   ├── product_image.py        # ProductImage 数据模型（三期新增）
 │   │   │   ├── product_spec.py         # ProductSpec 数据模型（三期新增）
-│   │   │   └── review.py              # Review 数据模型（三期新增）
+│   │   │   ├── review.py              # Review 数据模型（三期新增）
+│   │   │   └── order.py               # Order/OrderItem 数据模型（十一期新增）
 │   │   ├── schemas/
 │   │   │   ├── __init__.py
 │   │   │   ├── product.py              # 商品 Pydantic 模型
@@ -111,7 +119,8 @@ Sub-Agents/
 │   │   │   ├── cart.py                  # 购物车 API 路由
 │   │   │   ├── auth.py                  # 认证 API 路由（三期新增）
 │   │   │   ├── admin.py                 # 管理员 API 路由（三期新增）
-│   │   │   └── product_detail.py        # 商品扩展数据路由（三期新增）
+│   │   │   ├── product_detail.py        # 商品扩展数据路由（三期新增）
+│   │   │   └── order.py                 # 订单 API 路由（十一期新增）
 │   │   ├── utils/
 │   │   │   ├── __init__.py
 │   │   │   └── auth.py                  # JWT + bcrypt 工具（三期新增）
@@ -140,14 +149,18 @@ Sub-Agents/
         │   ├── cartApi.ts             # 购物车 + 商品详情 API 封装
         │   ├── authApi.ts             # 认证 API 封装（三期新增）
         │   ├── productDetailApi.ts    # 图片/参数/评论 API（三期新增）
-        │   └── adminApi.ts           # 管理后台 API 封装（四期新增）
+        │   ├── adminApi.ts           # 管理后台 API 封装（四期新增）
+        │   └── orderApi.ts           # 订单 API 封装（十一期新增）
         ├── hooks/
         │   ├── useDebounce.ts         # 防抖 Hook（300ms）
         │   └── useInfiniteScroll.ts   # 无限滚动 Hook
         ├── pages/
         │   ├── Login.tsx              # 登录页面（三期新增）
         │   ├── Register.tsx           # 注册页面（三期新增）
-        │   └── AdminSubAdmins.tsx    # 子管理员管理页面（四期新增）
+        │   ├── AdminSubAdmins.tsx    # 子管理员管理页面（四期新增）
+        │   ├── Checkout.tsx           # 结算页面（十一期新增）
+        │   ├── Orders.tsx             # 订单列表页面（十一期新增）
+        │   └── AdminTransactions.tsx  # 交易分析页面（十一期新增）
         ├── components/
         │   ├── SearchBox.tsx          # 搜索框组件
         │   ├── FilterPanel.tsx        # 筛选面板组件
@@ -281,7 +294,13 @@ Sub-Agents/
 | `/api/admin/products/{id}` | PUT | 子管理员+ | 更新商品（四期） |
 | `/api/admin/products/{id}` | DELETE | 子管理员+ | 删除商品（四期） |
 | `/api/admin/products/{id}/images` | POST | 子管理员+ | 添加商品图片 |
+| `/api/admin/products/{id}/images` | GET | 子管理员+ | 获取商品图片列表（八期） |
+| `/api/admin/products/{id}/images/{image_id}` | DELETE | 子管理员+ | 删除商品图片 |
 | `/api/admin/products/{id}/specs` | POST | 子管理员+ | 添加商品参数 |
+| `/api/admin/products/{id}/specs` | GET | 子管理员+ | 获取商品参数列表（八期） |
+| `/api/admin/products/{id}/specs/{spec_id}` | PUT | 子管理员+ | 更新商品参数 |
+| `/api/admin/products/{id}/specs/{spec_id}` | DELETE | 子管理员+ | 删除商品参数 |
+| `/api/admin/products/{id}/upload-image` | POST | 子管理员+ | 上传商品图片文件（八期） |
 
 #### 认证机制
 
@@ -308,9 +327,8 @@ Sub-Agents/
 | 数据类型 | 数量 | 说明 |
 |----------|------|------|
 | 用户 | 6 | 1 超级管理员 + 5 测试用户 |
-| 商品图片 | 218 | 每个商品 3-5 张渐变色图片 |
+| 商品图片 | 218 | 每个商品 3-5 张真实占位图片（八期更新） |
 | 商品参数 | 323 | 每个商品 5-8 个参数（品牌、型号、颜色等） |
-| 用户评论 | 779 | 每个商品 10-20 条评论（含星级评分） |
 
 ---
 
@@ -486,7 +504,7 @@ uvicorn app.main:app --reload --port 8000
 
 ## 七、文件清单
 
-### 后端文件（30 个）
+### 后端文件（31 个）
 
 | 文件 | 说明 |
 |------|------|
@@ -517,12 +535,13 @@ uvicorn app.main:app --reload --port 8000
 | `backend/app/routers/cart.py` | 购物车 API 路由 |
 | `backend/app/routers/auth.py` | 认证 API 路由（三期） |
 | `backend/app/routers/admin.py` | 管理员 API 路由（三期） |
+| `backend/app/routers/admin_products.py` | 商品管理 API 路由（四期） |
 | `backend/app/routers/product_detail.py` | 商品扩展数据路由（三期） |
 | `backend/app/utils/__init__.py` | Utils 包初始化 |
 | `backend/app/utils/auth.py` | JWT + bcrypt 工具函数（三期） |
 | `backend/app/seed.py` | 种子数据脚本（52 商品 + 6 用户 + 图片/参数/评论） |
 
-### 前端文件（35 个）
+### 前端文件（37 个）
 
 | 文件 | 说明 |
 |------|------|
@@ -548,6 +567,7 @@ uvicorn app.main:app --reload --port 8000
 | `frontend/src/pages/Login.tsx` | 登录页面（三期） |
 | `frontend/src/pages/Register.tsx` | 注册页面（三期） |
 | `frontend/src/pages/AdminSubAdmins.tsx` | 子管理员管理页面（四期） |
+| `frontend/src/pages/AdminProducts.tsx` | 商品管理页面（四期） |
 | `frontend/src/components/SearchBox.tsx` | 搜索框组件 |
 | `frontend/src/components/FilterPanel.tsx` | 筛选面板组件 |
 | `frontend/src/components/ProductCard.tsx` | 商品卡片组件 |
@@ -559,6 +579,7 @@ uvicorn app.main:app --reload --port 8000
 | `frontend/src/components/ProductDetailModal.tsx` | 商品详情弹窗（三期大幅增强） |
 | `frontend/src/components/Toast.tsx` | Toast 通知组件 |
 | `frontend/src/components/ProtectedRoute.tsx` | 路由守卫（三期） |
+| `frontend/src/components/AdminLayout.tsx` | 管理后台布局组件（四期） |
 | `frontend/src/components/ImageCarousel.tsx` | 图片轮播组件（三期） |
 | `frontend/src/components/StarRating.tsx` | 星级评分组件（三期） |
 | `frontend/src/styles/index.css` | 全局样式（暖橙色主题 + 三期新增样式） |
@@ -648,6 +669,183 @@ uvicorn app.main:app --reload --port 8000
 | 购物车用户关联 | JWT认证、session_id双标识、登录合并购物车 | 已完成 |
 | 数据库迁移 | cart_items表添加user_id字段、索引优化 | 已完成 |
 
+### 五期修复
+
+| 功能 | 验收标准 | 状态 |
+|------|----------|------|
+| 购物车打开 | 点击购物车图标，侧边栏正常弹出 | 已通过 |
+| 购物车显示 | 正确显示商品名称、价格、数量、小计 | 已通过 |
+| 购物车总价 | 底部显示所有商品合计金额 | 已通过 |
+| 创建子管理员 | 点击创建按钮弹出表单，提交后列表更新 | 已通过 |
+| 编辑子管理员 | 点击编辑按钮弹出表单，提交后列表更新 | 已通过 |
+| 删除子管理员 | 点击删除按钮确认后，列表更新 | 已通过 |
+| 创建商品 | 点击创建商品按钮弹出表单，提交后列表更新 | 已通过 |
+| 编辑商品 | 点击编辑按钮弹出表单，提交后列表更新 | 已通过 |
+| 删除商品 | 点击删除按钮确认后，列表更新 | 已通过 |
+
+### 六期修复
+
+| 功能 | 验收标准 | 状态 |
+|------|----------|------|
+| 创建子管理员弹窗 | 点击创建按钮，弹窗正常显示 | 已通过 |
+| 编辑子管理员弹窗 | 点击编辑按钮，弹窗正常显示 | 已通过 |
+| 创建商品弹窗 | 点击创建商品按钮，弹窗正常显示 | 已通过 |
+| 编辑商品弹窗 | 点击编辑按钮，弹窗正常显示 | 已通过 |
+| 管理后台布局 | 所有文字完整可见，不被导航栏遮挡 | 已通过 |
+
+**修复内容：**
+- 问题1（弹窗不显示）：CSS 冲突导致管理后台弹窗 `opacity: 0; visibility: hidden`，给弹窗添加 `open` 类解决
+- 问题2（文字被遮挡）：`.admin-layout` 缺少 `margin-top: 64px`，添加后修复
+
+**修改文件：**
+- `frontend/src/styles/index.css` - 修复 `.admin-layout` 和 `.modal-overlay` 样式
+- `frontend/src/pages/AdminSubAdmins.tsx` - 弹窗添加 `open` 类
+- `frontend/src/pages/AdminProducts.tsx` - 弹窗添加 `open` 类
+
+### 七期优化
+
+| 功能 | 验收标准 | 状态 |
+|------|----------|------|
+| 清空预设评论 | 商品详情页不再显示写死的预设评论 | 已通过 |
+| 发表评论 | 登录后可以发表评论，评论正常显示 | 已通过 |
+| 管理员登录跳转 | 主管理员登录后直接进入管理后台 | 已通过 |
+| 子管理员登录跳转 | 子管理员登录后直接进入管理后台 | 已通过 |
+| 普通用户登录跳转 | 普通用户登录后进入商品首页 | 已通过 |
+
+**优化内容：**
+- 清空数据库中 781 条预设评论，评论由用户真实发表
+- 修改 `seed.py` 移除评论生成代码
+- 修改 `Login.tsx` 根据用户角色跳转到不同页面
+
+**修改文件：**
+- `backend/app/seed.py` - 移除评论生成代码
+- `frontend/src/pages/Login.tsx` - 登录跳转逻辑优化
+
+### 八期优化
+
+| 功能 | 验收标准 | 状态 |
+|------|----------|------|
+| 商品详情弹窗加宽 | 弹窗宽度从800px增至1000px | 已通过 |
+| 购物车角标实时更新 | 添加商品后角标数字立即更新 | 已通过 |
+| 图片上传功能 | 支持上传真实商品图片文件 | 已通过 |
+| 编辑模式显示现有信息 | 编辑商品时加载现有图片和参数 | 已通过 |
+| 创建商品完整流程 | 创建商品后可添加图片和参数 | 已通过 |
+| 真实商品图片 | 种子数据使用真实占位图片 | 已通过 |
+
+**优化内容：**
+1. 商品详情弹窗宽度从800px增加到1000px，提升阅读体验
+2. 购物车状态提升到App组件，实现角标实时更新
+3. 后端添加图片上传接口 `POST /api/admin/products/{id}/upload-image`
+4. 后端添加获取商品图片和参数接口
+5. 前端AdminProducts页面支持文件上传UI
+6. 编辑商品时自动加载现有图片和参数
+7. 种子数据使用picsum.photos真实占位图片替代渐变色
+
+**修改文件：**
+- `frontend/src/App.tsx` - 购物车状态提升，角标显示
+- `frontend/src/styles/index.css` - 弹窗宽度、图片预览样式
+- `frontend/src/api/adminApi.ts` - 添加图片上传、获取图片/参数API
+- `frontend/src/pages/AdminProducts.tsx` - 图片上传UI、编辑模式优化
+- `backend/app/routers/admin_products.py` - 图片上传接口、获取图片/参数接口
+- `backend/app/main.py` - 静态文件服务
+- `backend/app/seed.py` - 真实图片URL
+
+### 九期优化
+
+| 功能 | 验收标准 | 状态 |
+|------|----------|------|
+| 商品详情弹窗加宽 | 弹窗宽度从1000px增至1100px，无需左右滑动 | 已通过 |
+| 图片预览功能 | 选择图片后立即显示预览，支持删除 | 已通过 |
+| 数据同步修复 | 管理员编辑后用户端正确显示最新数据 | 已通过 |
+| 子管理员ID显示 | 表格显示序号而非数据库ID | 已通过 |
+
+**优化内容：**
+1. 商品详情弹窗宽度从1000px增加到1100px，左侧图片区域从340px增加到400px
+2. 实现FileReader图片预览功能，支持多图选择和预览
+3. 添加产品列表刷新机制，确保用户端显示最新数据
+4. 后端更新商品API返回完整数据（包括description字段）
+5. 子管理员管理表格ID列显示行号（1,2,3...）而非数据库ID
+
+**修改文件：**
+- `frontend/src/styles/index.css` - 弹窗宽度调整、图片预览样式
+- `frontend/src/pages/AdminProducts.tsx` - 图片预览功能实现
+- `frontend/src/pages/AdminSubAdmins.tsx` - ID显示改为行号
+- `frontend/src/App.tsx` - 产品列表刷新机制
+- `backend/app/routers/admin_products.py` - 更新商品API返回完整数据
+
+### 十期优化
+
+| 功能 | 验收标准 | 状态 |
+|------|----------|------|
+| 弹窗深度修复 | 使用内联样式确保1200px宽度 | 已通过 |
+| 图片显示修复 | 静态文件代理配置，支持真实图片显示 | 已通过 |
+| 子管理员删除修复 | 删除后可重新创建同名用户 | 已通过 |
+| 全面测试 | 执行核心功能测试用例 | 已通过 |
+
+**优化内容：**
+1. 使用内联样式修复弹窗宽度，确保1200px不被CSS覆盖
+2. 添加Vite静态文件代理配置，支持`/static`路径代理
+3. 更新ImageCarousel和ProductCard组件支持真实图片URL
+4. 修改子管理员删除逻辑为硬删除，释放用户名
+
+**修改文件：**
+- `frontend/src/components/ProductDetailModal.tsx` - 内联样式修复弹窗宽度
+- `frontend/src/components/ImageCarousel.tsx` - 支持真实图片URL
+- `frontend/src/components/ProductCard.tsx` - 支持真实图片URL
+- `frontend/vite.config.ts` - 添加静态文件代理
+- `backend/app/routers/admin.py` - 子管理员硬删除逻辑
+
+**测试结果：**
+- 用户认证模块：3/3 通过
+- 商品搜索模块：3/3 通过
+- 购物车模块：2/2 通过
+- 管理后台模块：4/4 通过
+- 静态文件服务：2/2 通过
+
+---
+
+### 十一期优化
+
+| 功能 | 验收标准 | 状态 |
+|------|----------|------|
+| 子管理员删除修复 | 删除后用户名可重新使用，硬删除+验证 | 已完成 |
+| 订单结算系统 | 从购物车创建订单，填写收货地址和手机号 | 已完成 |
+| 订单支付功能 | 模拟支付流程，更新订单状态 | 已完成 |
+| 交易额分析界面 | 显示总交易额、订单数、日交易趋势图表 | 已完成 |
+| 购物车商品图片 | 购物车侧边栏显示商品真实图片 | 已完成 |
+
+**优化内容：**
+1. 后端创建Order和OrderItem数据模型，支持订单系统
+2. 后端实现订单API：创建订单、订单列表、支付、取消、统计
+3. 前端创建Checkout结算页面，支持填写收货信息
+4. 前端创建Orders订单列表页面，支持查看和支付订单
+5. 前端创建AdminTransactions交易分析页面，含统计卡片和柱状图
+6. 购物车CartDrawer组件支持显示商品真实图片
+7. 管理后台侧边栏添加"交易分析"导航链接
+
+**新增文件：**
+- `backend/app/models/order.py` - Order和OrderItem数据模型
+- `backend/app/routers/order.py` - 订单API路由
+- `frontend/src/api/orderApi.ts` - 订单API封装
+- `frontend/src/pages/Checkout.tsx` - 结算页面
+- `frontend/src/pages/Orders.tsx` - 订单列表页面
+- `frontend/src/pages/AdminTransactions.tsx` - 交易分析页面
+
+**修改文件：**
+- `backend/app/models/__init__.py` - 导出Order和OrderItem模型
+- `backend/app/main.py` - 注册订单路由
+- `frontend/src/App.tsx` - 添加结算和订单路由，购物车结算跳转
+- `frontend/src/components/CartDrawer.tsx` - 支持显示商品图片
+- `frontend/src/components/AdminLayout.tsx` - 添加交易分析导航
+- `frontend/src/styles/index.css` - 交易分析页面样式
+
+**API接口：**
+- `POST /api/orders/create` - 从购物车创建订单
+- `GET /api/orders/list` - 获取用户订单列表
+- `POST /api/orders/{id}/pay` - 模拟支付订单
+- `POST /api/orders/{id}/cancel` - 取消订单
+- `GET /api/orders/stats` - 获取交易统计数据
+
 ---
 
 ## 十、已知限制与后续优化
@@ -656,17 +854,15 @@ uvicorn app.main:app --reload --port 8000
 
 1. **数据库**：使用 SQLite 替代 PostgreSQL，不支持高并发写入
 2. **搜索**：使用 SQL LIKE 替代 Elasticsearch，无分词、无相关性排序
-3. **图片**：使用渐变色值替代真实图片 URL
-4. **支付**：结算按钮仅弹出提示，无实际支付流程
+3. **支付**：使用模拟支付流程，无实际支付网关集成
 
 ### 后续优化建议
 
 1. 部署 PostgreSQL + Elasticsearch 以获得更好的搜索性能
-2. 添加商品图片上传与 CDN 集成
-3. 接入支付系统（支付宝/微信支付）
-4. 添加商品排序功能（价格升降序、销量排序）
-5. 添加搜索历史与热门搜索
-6. 添加订单管理功能
-7. 添加个人中心页面（修改信息、查看订单）
-8. 添加 E2E 测试
-9. 添加商品收藏功能
+2. 接入真实支付系统（支付宝/微信支付）
+3. 添加商品排序功能（价格升降序、销量排序）
+4. 添加搜索历史与热门搜索
+5. 添加个人中心页面（修改个人信息）
+6. 添加 E2E 测试
+7. 添加商品收藏功能
+8. 图片上传添加CDN集成和图片压缩

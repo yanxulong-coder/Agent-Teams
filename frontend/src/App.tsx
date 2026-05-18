@@ -19,13 +19,16 @@ import { Register } from './pages/Register'
 import { AdminLayout } from './components/AdminLayout'
 import { AdminSubAdmins } from './pages/AdminSubAdmins'
 import { AdminProducts } from './pages/AdminProducts'
+import { AdminTransactions } from './pages/AdminTransactions'
+import Checkout from './pages/Checkout'
+import Orders from './pages/Orders'
 
 interface ToastState {
   message: string
   type: 'success' | 'error'
 }
 
-function ShopPage({ user, token }: { user: User | null; token: string | null }) {
+function ShopPage({ user, token, cartOpen, setCartOpen, setCartCount, navigate }: { user: User | null; token: string | null; cartOpen: boolean; setCartOpen: (open: boolean) => void; setCartCount: (count: number) => void; navigate: (to: string, options?: any) => void }) {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<string | undefined>()
   const [minPrice, setMinPrice] = useState<number | undefined>()
@@ -38,9 +41,8 @@ function ShopPage({ user, token }: { user: User | null; token: string | null }) 
   const [isAppending, setIsAppending] = useState(false)
 
   const [cartItems, setCartItems] = useState<CartItem[]>([])
-  const [cartOpen, setCartOpen] = useState(false)
   const [cartTotal, setCartTotal] = useState(0)
-  const [cartCount, setCartCount] = useState(0)
+  const [cartCount, setLocalCartCount] = useState(0)
 
   const [selectedProduct, setSelectedProduct] = useState<ProductDetail | null>(null)
   const [detailOpen, setDetailOpen] = useState(false)
@@ -82,6 +84,7 @@ function ShopPage({ user, token }: { user: User | null; token: string | null }) 
       if (res.code === 200) {
         setCartItems(res.data.items)
         setCartTotal(res.data.total_price)
+        setLocalCartCount(res.data.total_quantity)
         setCartCount(res.data.total_quantity)
       }
     } catch {
@@ -91,6 +94,12 @@ function ShopPage({ user, token }: { user: User | null; token: string | null }) 
 
   useEffect(() => { fetchCart() }, [fetchCart])
 
+  // 组件挂载时获取产品列表
+  useEffect(() => {
+    fetchProducts(1, false)
+  }, [])
+
+  // 搜索参数变化时重新获取
   useEffect(() => {
     setProducts([])
     setPage(1)
@@ -160,10 +169,20 @@ function ShopPage({ user, token }: { user: User | null; token: string | null }) 
   }
 
   const handleCheckout = () => {
-    setToast({ message: `订单已提交，总计 ¥${cartTotal.toFixed(2)}`, type: 'success' })
     setCartOpen(false)
-    cartItems.forEach((item) => removeCartItem(item.cart_id))
-    setTimeout(() => fetchCart(), 500)
+    navigate('/checkout', {
+      state: {
+        cartItems: cartItems.map(item => ({
+          id: item.cart_id,
+          product_id: item.product_id,
+          product_name: item.product_name,
+          product_price: item.price,
+          product_image: item.image_url,
+          quantity: item.quantity,
+        })),
+        totalAmount: cartTotal,
+      },
+    })
   }
 
   const handleViewDetail = async (product: Product) => {
@@ -236,6 +255,7 @@ function App() {
   const [user, setUser] = useState<User | null>(null)
   const [token, setToken] = useState<string | null>(null)
   const [cartOpen, setCartOpen] = useState(false)
+  const [cartCount, setCartCount] = useState(0)
   const navigate = useNavigate()
 
   // Restore auth from localStorage on mount
@@ -281,6 +301,9 @@ function App() {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="24" height="24">
               <path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 100 4 2 2 0 000-4z" />
             </svg>
+            {cartCount > 0 && (
+              <span className="cart-badge">{cartCount > 99 ? '99+' : cartCount}</span>
+            )}
           </button>
           {user ? (
             <div className="navbar-user">
@@ -304,9 +327,11 @@ function App() {
       </nav>
 
       <Routes>
-        <Route path="/" element={<ShopPage user={user} token={token} />} />
+        <Route path="/" element={<ShopPage user={user} token={token} cartOpen={cartOpen} setCartOpen={setCartOpen} setCartCount={setCartCount} navigate={navigate} />} />
         <Route path="/login" element={<Login onLogin={handleLogin} />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/checkout" element={<Checkout />} />
+        <Route path="/orders" element={<Orders />} />
         <Route
           path="/admin/*"
           element={
@@ -320,6 +345,7 @@ function App() {
                     </div>
                   } />
                   <Route path="/products" element={<AdminProducts />} />
+                  <Route path="/transactions" element={<AdminTransactions />} />
                   {user?.role === 'super_admin' && (
                     <Route path="/sub-admins" element={<AdminSubAdmins />} />
                   )}

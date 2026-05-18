@@ -52,13 +52,19 @@ export function CartDrawer({
               <p>购物车是空的</p>
             </div>
           ) : (
-            items.map((item) => (
+            items.map((item) => {
+              const hasImage = item.image_url && !item.image_url.startsWith('linear-gradient');
+              return (
               <div key={item.cart_id} className="cart-item">
                 <div
                   className="cart-item-image"
-                  style={{ background: item.image_url || GRADIENTS[item.product_id % GRADIENTS.length] }}
+                  style={!hasImage ? { background: item.image_url || GRADIENTS[item.product_id % GRADIENTS.length] } : {}}
                 >
-                  {item.product_name.charAt(0)}
+                  {hasImage ? (
+                    <img src={item.image_url || undefined} alt={item.product_name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  ) : (
+                    item.product_name.charAt(0)
+                  )}
                 </div>
                 <div className="cart-item-info">
                   <div className="cart-item-name">{item.product_name}</div>
@@ -84,7 +90,8 @@ export function CartDrawer({
                 </div>
                 <div className="cart-item-subtotal">¥{item.subtotal.toFixed(2)}</div>
               </div>
-            ))
+              )
+            })
           )}
         </div>
 

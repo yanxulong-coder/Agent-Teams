@@ -27,7 +27,12 @@ export function Login({ onLogin }: LoginProps) {
       if (res.code === 0 && res.data) {
         localStorage.setItem('auth_token', res.data.token);
         onLogin(res.data.user, res.data.token);
-        navigate('/');
+        // 管理员登录后直接跳转管理后台
+        if (res.data.user.role === 'super_admin' || res.data.user.role === 'sub_admin') {
+          navigate('/admin');
+        } else {
+          navigate('/');
+        }
       } else {
         setError(res.message || '登录失败');
       }

@@ -106,20 +106,64 @@ export function ProductDetailModal({ product, open, onClose, onAddToCart, user, 
     }
   };
 
+  // 内联样式确保弹窗宽度
+  const overlayStyle: React.CSSProperties = {
+    position: 'fixed',
+    inset: 0,
+    background: 'rgba(0, 0, 0, 0.6)',
+    display: open ? 'flex' : 'none',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 1000,
+    backdropFilter: 'blur(4px)',
+  };
+
+  const modalStyle: React.CSSProperties = {
+    position: 'relative',
+    background: 'white',
+    borderRadius: '20px',
+    width: '90%',
+    maxWidth: '1200px',
+    maxHeight: '85vh',
+    overflow: 'hidden',
+    display: 'flex',
+    flexDirection: 'column',
+    boxShadow: '0 25px 60px rgba(0, 0, 0, 0.25)',
+  };
+
+  const topStyle: React.CSSProperties = {
+    display: 'flex',
+    gap: '32px',
+    padding: '28px',
+    overflow: 'auto',
+  };
+
+  const leftStyle: React.CSSProperties = {
+    flex: '0 0 420px',
+    minWidth: '300px',
+  };
+
+  const rightStyle: React.CSSProperties = {
+    flex: 1,
+    display: 'flex',
+    flexDirection: 'column',
+    minWidth: 0,
+  };
+
   return (
-    <div className={`modal-overlay ${open ? 'open' : ''}`} onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal modal-wide">
-        <button className="modal-close" onClick={onClose} aria-label="关闭">
+    <div style={overlayStyle} onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div style={modalStyle}>
+        <button className="modal-close" onClick={onClose} aria-label="关闭" style={{ position: 'absolute', top: '16px', right: '16px', zIndex: 10 }}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="20" height="20">
             <path d="M18 6L6 18M6 6l12 12" />
           </svg>
         </button>
 
-        <div className="modal-top">
-          <div className="modal-left">
+        <div style={topStyle}>
+          <div style={leftStyle}>
             <ImageCarousel images={images} productName={product.name} fallbackGradient={gradient} />
           </div>
-          <div className="modal-right">
+          <div style={rightStyle}>
             <span className="modal-category">{product.category}</span>
             <h2 className="modal-name">{product.name}</h2>
             <p className="modal-description">{product.description}</p>
@@ -148,7 +192,7 @@ export function ProductDetailModal({ product, open, onClose, onAddToCart, user, 
           </div>
         </div>
 
-        <div className="modal-tabs">
+        <div className="modal-tabs" style={{ padding: '0 28px' }}>
           <button className={`tab-btn ${activeTab === 'specs' ? 'active' : ''}`} onClick={() => setActiveTab('specs')}>
             商品参数
           </button>
@@ -157,7 +201,7 @@ export function ProductDetailModal({ product, open, onClose, onAddToCart, user, 
           </button>
         </div>
 
-        <div className="modal-tab-content">
+        <div className="modal-tab-content" style={{ padding: '20px 28px 28px' }}>
           {activeTab === 'specs' && (
             <div className="specs-table">
               {specs.length > 0 ? (

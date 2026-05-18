@@ -25,13 +25,24 @@ export function ImageCarousel({ images, productName, fallbackGradient }: ImageCa
   const prev = () => setCurrent((c) => (c === 0 ? displayImages.length - 1 : c - 1));
   const next = () => setCurrent((c) => (c === displayImages.length - 1 ? 0 : c + 1));
 
+  const currentImageUrl = displayImages[current].image_url;
+  const isGradient = currentImageUrl?.startsWith('linear-gradient');
+
   return (
     <div className="carousel">
       <div
         className="carousel-slide"
-        style={{ background: displayImages[current].image_url }}
+        style={isGradient ? { background: currentImageUrl } : {}}
       >
-        <span className="carousel-char">{productName.charAt(0)}</span>
+        {isGradient ? (
+          <span className="carousel-char">{productName.charAt(0)}</span>
+        ) : (
+          <img
+            src={currentImageUrl}
+            alt={productName}
+            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          />
+        )}
       </div>
       {displayImages.length > 1 && (
         <>

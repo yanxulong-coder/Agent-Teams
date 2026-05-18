@@ -84,6 +84,75 @@ IMAGE_GRADIENTS = [
     "linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)",
 ]
 
+# 真实商品图片URL（使用picsum.photos占位图）
+PRODUCT_IMAGES = {
+    "数码配件": [
+        "https://picsum.photos/seed/earbuds/400/400",
+        "https://picsum.photos/seed/charger/400/400",
+        "https://picsum.photos/seed/headphone/400/400",
+        "https://picsum.photos/seed/cable/400/400",
+        "https://picsum.photos/seed/wireless-charger/400/400",
+        "https://picsum.photos/seed/phone-stand/400/400",
+        "https://picsum.photos/seed/speaker/400/400",
+        "https://picsum.photos/seed/hub/400/400",
+        "https://picsum.photos/seed/sport-earbuds/400/400",
+        "https://picsum.photos/seed/car-charger/400/400",
+        "https://picsum.photos/seed/screen-protector/400/400",
+        "https://picsum.photos/seed/cable-box/400/400",
+    ],
+    "电脑外设": [
+        "https://picsum.photos/seed/keyboard/400/400",
+        "https://picsum.photos/seed/docking/400/400",
+        "https://picsum.photos/seed/mouse/400/400",
+        "https://picsum.photos/seed/gaming-mouse/400/400",
+        "https://picsum.photos/seed/mech-keyboard/400/400",
+        "https://picsum.photos/seed/mousepad/400/400",
+        "https://picsum.photos/seed/webcam/400/400",
+        "https://picsum.photos/seed/monitor-arm/400/400",
+        "https://picsum.photos/seed/usb-hub/400/400",
+        "https://picsum.photos/seed/wrist-rest/400/400",
+        "https://picsum.photos/seed/gaming-headset/400/400",
+        "https://picsum.photos/seed/cooler/400/400",
+    ],
+    "智能穿戴": [
+        "https://picsum.photos/seed/smartwatch/400/400",
+        "https://picsum.photos/seed/band/400/400",
+        "https://picsum.photos/seed/kid-watch/400/400",
+        "https://picsum.photos/seed/sport-watch/400/400",
+        "https://picsum.photos/seed/smart-ring/400/400",
+        "https://picsum.photos/seed/smart-glasses/400/400",
+        "https://picsum.photos/seed/tracker/400/400",
+        "https://picsum.photos/seed/temp-sensor/400/400",
+        "https://picsum.photos/seed/fitness-tracker/400/400",
+        "https://picsum.photos/seed/smart-necklace/400/400",
+    ],
+    "智能家居": [
+        "https://picsum.photos/seed/desk-lamp/400/400",
+        "https://picsum.photos/seed/smart-lock/400/400",
+        "https://picsum.photos/seed/smart-plug/400/400",
+        "https://picsum.photos/seed/smart-bulb/400/400",
+        "https://picsum.photos/seed/camera/400/400",
+        "https://picsum.photos/seed/robot-vacuum/400/400",
+        "https://picsum.photos/seed/curtain-motor/400/400",
+        "https://picsum.photos/seed/air-purifier/400/400",
+        "https://picsum.photos/seed/thermometer/400/400",
+        "https://picsum.photos/seed/doorbell/400/400",
+    ],
+    "手机通讯": [
+        "https://picsum.photos/seed/phone-case/400/400",
+        "https://picsum.photos/seed/phone-cooler/400/400",
+        "https://picsum.photos/seed/phone-lens/400/400",
+        "https://picsum.photos/seed/tripod/400/400",
+        "https://picsum.photos/seed/waterproof-bag/400/400",
+        "https://picsum.photos/seed/arm-band/400/400",
+        "https://picsum.photos/seed/sim-kit/400/400",
+        "https://picsum.photos/seed/clean-kit/400/400",
+    ],
+}
+
+# 分类默认图片（当分类图片用完时使用）
+DEFAULT_CATEGORY_IMAGE = "https://picsum.photos/seed/default/400/400"
+
 TEST_USERS = [
     {"username": "张三", "password": "123456"},
     {"username": "李四", "password": "123456"},
@@ -203,13 +272,23 @@ async def seed():
             return
 
         # Seed products
+        category_counters = {}
         for i, p in enumerate(PRODUCTS):
+            category = p["category"]
+            if category not in category_counters:
+                category_counters[category] = 0
+
+            images = PRODUCT_IMAGES.get(category, [DEFAULT_CATEGORY_IMAGE])
+            image_index = category_counters[category] % len(images)
+            image_url = images[image_index]
+            category_counters[category] += 1
+
             product = Product(
                 name=p["name"],
                 category=p["category"],
                 price=p["price"],
                 description=p["description"],
-                image_url=IMAGE_GRADIENTS[i % len(IMAGE_GRADIENTS)],
+                image_url=image_url,
                 stock=random.randint(10, 200),
                 created_at=datetime.utcnow(),
             )
@@ -251,12 +330,13 @@ async def _seed_extension_data(session):
     img_result = await session.execute(select(func.count(ProductImage.id)))
     if (img_result.scalar() or 0) == 0:
         for product in products:
-            num_images = random.randint(3, 5)
-            gradients = random.sample(IMAGE_GRADIENTS, min(num_images, len(IMAGE_GRADIENTS)))
-            for idx, gradient in enumerate(gradients):
+            category_images = PRODUCT_IMAGES.get(product.category, [DEFAULT_CATEGORY_IMAGE])
+            num_images = random.randint(3, min(5, len(category_images)))
+            selected_images = random.sample(category_images, num_images)
+            for idx, img_url in enumerate(selected_images):
                 image = ProductImage(
                     product_id=product.id,
-                    image_url=gradient,
+                    image_url=img_url,
                     is_primary=(idx == 0),
                     sort_order=idx,
                 )
@@ -282,28 +362,9 @@ async def _seed_extension_data(session):
         await session.commit()
         print(f"Seeded product specs for {len(products)} products.")
 
-    # Seed reviews
-    review_result = await session.execute(select(func.count(Review.id)))
-    if (review_result.scalar() or 0) == 0:
-        for product in products:
-            num_reviews = random.randint(10, 20)
-            for _ in range(num_reviews):
-                user_id = random.choice(user_ids)
-                rating = random.choices([5, 4, 3, 2, 1], weights=[40, 30, 15, 10, 5])[0]
-                content = random.choice(REVIEW_TEMPLATES)
-                days_ago = random.randint(0, 90)
-                created_at = datetime.utcnow() - timedelta(days=days_ago)
-                review = Review(
-                    product_id=product.id,
-                    user_id=user_id,
-                    rating=rating,
-                    content=content,
-                    created_at=created_at,
-                    updated_at=created_at,
-                )
-                session.add(review)
-        await session.commit()
-        print(f"Seeded reviews for {len(products)} products.")
+    # 评论功能保留，但不生成预设评论
+    # 所有评论由用户在系统中真实发表
+    print("Review seeding skipped - reviews will be created by real users.")
 
 
 if __name__ == "__main__":

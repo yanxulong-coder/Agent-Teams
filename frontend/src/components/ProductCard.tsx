@@ -18,12 +18,21 @@ const GRADIENTS = [
 ]
 
 export function ProductCard({ product, onAddToCart, onViewDetail }: ProductCardProps) {
-  const gradient = product.image_url || GRADIENTS[product.id % GRADIENTS.length]
+  const imageUrl = product.image_url || GRADIENTS[product.id % GRADIENTS.length]
+  const isGradient = imageUrl?.startsWith('linear-gradient')
 
   return (
     <div className="product-card">
-      <div className="product-image" style={{ background: gradient }} onClick={() => onViewDetail(product)}>
-        <span className="product-image-text">{product.name.charAt(0)}</span>
+      <div
+        className="product-image"
+        style={isGradient ? { background: imageUrl } : {}}
+        onClick={() => onViewDetail(product)}
+      >
+        {isGradient ? (
+          <span className="product-image-text">{product.name.charAt(0)}</span>
+        ) : (
+          <img src={imageUrl} alt={product.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+        )}
       </div>
       <div className="product-info">
         <span className="product-category">{product.category}</span>

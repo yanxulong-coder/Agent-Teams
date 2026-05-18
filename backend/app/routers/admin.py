@@ -92,9 +92,18 @@ async def delete_sub_admin(
         return {"code": 1, "message": "用户不存在", "data": None}
     if user.role != "sub_admin":
         return {"code": 1, "message": "该用户不是子管理员", "data": None}
-    user.role = "user"
+
+    deleted_username = user.username
+    # 硬删除：从数据库中彻底删除
+    await db.delete(user)
     await db.commit()
-    return {"code": 0, "message": "子管理员已移除", "data": None}
+
+    # 验证删除成功（确保用户名已释放）
+    verify = await db.execute(select(User).where(User.username == deleted_username))
+    if verify.scalar_one_or_none():
+        return {"code": 1, "message": "删除失败，用户名仍被占用", "data": None}
+
+    return {"code": 0, "message": f"子管理员 {deleted_username} 已永久删除，用户名已释放", "data": None}
 
 
 @router.get("/sub-admins")

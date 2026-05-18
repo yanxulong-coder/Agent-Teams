@@ -1,7 +1,9 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 
 from app.database import engine, Base, async_session
@@ -11,6 +13,11 @@ from app.routers.auth import router as auth_router
 from app.routers.admin import router as admin_router
 from app.routers.admin_products import router as admin_products_router
 from app.routers.product_detail import router as product_detail_router
+from app.routers.order import router as order_router
+
+# 创建静态文件目录
+STATIC_DIR = Path("static/images")
+STATIC_DIR.mkdir(parents=True, exist_ok=True)
 
 
 @asynccontextmanager
@@ -58,6 +65,10 @@ app.include_router(auth_router)
 app.include_router(admin_router)
 app.include_router(admin_products_router)
 app.include_router(product_detail_router)
+app.include_router(order_router)
+
+# 挂载静态文件目录
+app.mount("/static", StaticFiles(directory="static"), name="static")
 
 
 @app.get("/health")

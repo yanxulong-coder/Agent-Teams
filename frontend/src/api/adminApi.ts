@@ -195,3 +195,33 @@ export async function deleteProductSpec(productId: number, specId: number) {
   if (!response.ok) throw new Error(`HTTP error: ${response.status}`)
   return response.json()
 }
+
+export async function getProductImages(productId: number) {
+  const response = await fetch(`${BASE_URL}/products/${productId}/images`, {
+    headers: getAuthHeaders(),
+  })
+  if (!response.ok) throw new Error(`HTTP error: ${response.status}`)
+  return response.json()
+}
+
+export async function getProductSpecs(productId: number) {
+  const response = await fetch(`${BASE_URL}/products/${productId}/specs`, {
+    headers: getAuthHeaders(),
+  })
+  if (!response.ok) throw new Error(`HTTP error: ${response.status}`)
+  return response.json()
+}
+
+export async function uploadProductImage(productId: number, file: File, isPrimary: boolean = false) {
+  const formData = new FormData()
+  formData.append('file', file)
+
+  const token = localStorage.getItem('auth_token')
+  const response = await fetch(`${BASE_URL}/products/${productId}/upload-image?is_primary=${isPrimary}`, {
+    method: 'POST',
+    headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+    body: formData,
+  })
+  if (!response.ok) throw new Error(`HTTP error: ${response.status}`)
+  return response.json()
+}

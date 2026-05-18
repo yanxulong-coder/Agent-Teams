@@ -10,6 +10,9 @@ import {
   addProductSpec,
   updateProductSpec,
   deleteProductSpec,
+  getProductImages,
+  getProductSpecs,
+  uploadProductImage,
 } from '../api/adminApi'
 
 interface Product {
@@ -72,10 +75,11 @@ export function AdminProducts() {
   })
   const [images, setImages] = useState<ProductImage[]>([])
   const [specs, setSpecs] = useState<ProductSpec[]>([])
-  const [newImageUrl, setNewImageUrl] = useState('')
   const [newSpecName, setNewSpecName] = useState('')
   const [newSpecValue, setNewSpecValue] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [imagePreviews, setImagePreviews] = useState<string[]>([])
+  const [pendingFiles, setPendingFiles] = useState<File[]>([])
 
   const fetchProducts = useCallback(async () => {
     try {
@@ -148,10 +152,19 @@ export function AdminProducts() {
       stock: product.stock.toString(),
       description: '',
     })
-    // TODO: 加载商品图片和参数
-    setImages([])
-    setSpecs([])
     setShowModal(true)
+
+    // 加载商品图片和参数
+    try {
+      const [imagesRes, specsRes] = await Promise.all([
+        getProductImages(product.id),
+        getProductSpecs(product.id),
+      ])
+      if (imagesRes.code === 0) setImages(imagesRes.data)
+      if (specsRes.code === 0) setSpecs(specsRes.data)
+    } catch {
+      setError('加载商品详情失败')
+    }
   }
 
   const handleDelete = async (id: number) => {
@@ -165,22 +178,6 @@ export function AdminProducts() {
       }
     } catch (err) {
       setError('删除失败，请重试')
-    }
-  }
-
-  const handleAddImage = async () => {
-    if (!editingId || !newImageUrl) return
-    try {
-      const res = await addProductImage(editingId, {
-        image_url: newImageUrl,
-        is_primary: images.length === 0,
-      })
-      if (res.code === 0) {
-        setImages([...images, res.data])
-        setNewImageUrl('')
-      }
-    } catch (err) {
-      setError('添加图片失败')
     }
   }
 
@@ -236,7 +233,48 @@ export function AdminProducts() {
     })
     setImages([])
     setSpecs([])
+    setImagePreviews([])
+    setPendingFiles([])
     setShowModal(true)
+  }
+
+  const handleImageSelect = (files: FileList | null) => {
+    if (!files) return
+
+    const newFiles = Array.from(files)
+    setPendingFiles(prev => [...prev, ...newFiles])
+
+    // 生成预览URL
+    newFiles.forEach(file => {
+      const reader = new FileReader()
+      reader.onloadend = () => {
+        setImagePreviews(prev => [...prev, reader.result as string])
+      }
+      reader.readAsDataURL(file)
+    })
+  }
+
+  const handleRemovePendingImage = (index: number) => {
+    setPendingFiles(prev => prev.filter((_, i) => i !== index))
+    setImagePreviews(prev => prev.filter((_, i) => i !== index))
+  }
+
+  const handleUploadPendingImages = async () => {
+    if (!editingId || pendingFiles.length === 0) return
+
+    try {
+      for (const file of pendingFiles) {
+        const res = await uploadProductImage(editingId, file, images.length === 0)
+        if (res.code === 0) {
+          setImages(prev => [...prev, res.data])
+        }
+      }
+      // 清空待上传列表
+      setPendingFiles([])
+      setImagePreviews([])
+    } catch {
+      setError('上传图片失败')
+    }
   }
 
   return (
@@ -344,7 +382,7 @@ export function AdminProducts() {
       )}
 
       {showModal && (
-        <div className="modal-overlay">
+        <div className="modal-overlay open">
           <div className="modal modal-large">
             <div className="modal-header">
               <h2>{editingId ? '编辑商品' : '创建商品'}</h2>
@@ -406,75 +444,102 @@ export function AdminProducts() {
                 />
               </div>
 
-              {editingId && (
-                <>
-                  <div className="form-section">
-                    <h3>商品图片</h3>
-                    <div className="image-list">
-                      {images.map((img) => (
-                        <div key={img.id} className="image-item">
-                          <div
-                            className="image-preview"
-                            style={{ background: img.image_url }}
-                          />
-                          <button
-                            className="btn btn-sm btn-danger"
-                            onClick={() => handleDeleteImage(img.id)}
-                          >
-                            删除
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="add-image-form">
-                      <input
-                        type="text"
-                        value={newImageUrl}
-                        onChange={(e) => setNewImageUrl(e.target.value)}
-                        placeholder="输入渐变色值，如 linear-gradient(...)"
-                      />
-                      <button className="btn btn-sm" onClick={handleAddImage}>
-                        添加图片
-                      </button>
-                    </div>
+              <div className="form-section">
+                <h3>商品图片</h3>
+                {/* 现有图片（编辑模式） */}
+                {editingId && (
+                  <div className="image-list">
+                    {images.map((img) => (
+                      <div key={img.id} className="image-item">
+                        <img
+                          src={img.image_url}
+                          alt="商品图片"
+                          className="image-preview-img"
+                        />
+                        {img.is_primary && <span className="primary-badge">主图</span>}
+                        <button
+                          className="btn btn-sm btn-danger"
+                          onClick={() => handleDeleteImage(img.id)}
+                        >
+                          删除
+                        </button>
+                      </div>
+                    ))}
                   </div>
+                )}
 
-                  <div className="form-section">
-                    <h3>商品参数</h3>
-                    <div className="spec-list">
-                      {specs.map((spec) => (
-                        <div key={spec.id} className="spec-item">
-                          <span className="spec-name">{spec.spec_name}</span>
-                          <span className="spec-value">{spec.spec_value}</span>
-                          <button
-                            className="btn btn-sm btn-danger"
-                            onClick={() => handleDeleteSpec(spec.id)}
-                          >
-                            删除
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="add-spec-form">
-                      <input
-                        type="text"
-                        value={newSpecName}
-                        onChange={(e) => setNewSpecName(e.target.value)}
-                        placeholder="参数名"
-                      />
-                      <input
-                        type="text"
-                        value={newSpecValue}
-                        onChange={(e) => setNewSpecValue(e.target.value)}
-                        placeholder="参数值"
-                      />
-                      <button className="btn btn-sm" onClick={handleAddSpec}>
-                        添加参数
+                {/* 新上传图片预览 */}
+                {imagePreviews.length > 0 && (
+                  <div className="image-preview-grid">
+                    {imagePreviews.map((preview, idx) => (
+                      <div key={`preview-${idx}`} className="image-preview-item">
+                        <img src={preview} alt={`新图片${idx + 1}`} />
+                        <button
+                          type="button"
+                          className="remove-preview-btn"
+                          onClick={() => handleRemovePendingImage(idx)}
+                        >
+                          ×
+                        </button>
+                        <span className="new-badge">新</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="add-image-form">
+                  <label className="btn btn-sm upload-btn">
+                    选择图片
+                    <input
+                      type="file"
+                      multiple
+                      accept="image/*"
+                      style={{ display: 'none' }}
+                      onChange={(e) => handleImageSelect(e.target.files)}
+                    />
+                  </label>
+                  {editingId && pendingFiles.length > 0 && (
+                    <button className="btn btn-sm btn-primary" onClick={handleUploadPendingImages}>
+                      上传 {pendingFiles.length} 张图片
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="form-section">
+                <h3>商品参数</h3>
+                <div className="spec-list">
+                  {specs.map((spec) => (
+                    <div key={spec.id} className="spec-item">
+                      <span className="spec-name">{spec.spec_name}</span>
+                      <span className="spec-value">{spec.spec_value}</span>
+                      <button
+                        className="btn btn-sm btn-danger"
+                        onClick={() => handleDeleteSpec(spec.id)}
+                      >
+                        删除
                       </button>
                     </div>
-                  </div>
-                </>
-              )}
+                  ))}
+                </div>
+                <div className="add-spec-form">
+                  <input
+                    type="text"
+                    value={newSpecName}
+                    onChange={(e) => setNewSpecName(e.target.value)}
+                    placeholder="参数名"
+                  />
+                  <input
+                    type="text"
+                    value={newSpecValue}
+                    onChange={(e) => setNewSpecValue(e.target.value)}
+                    placeholder="参数值"
+                  />
+                  <button className="btn btn-sm" onClick={handleAddSpec}>
+                    添加参数
+                  </button>
+                </div>
+              </div>
             </div>
             <div className="modal-footer">
               <button className="btn" onClick={() => setShowModal(false)}>取消</button>

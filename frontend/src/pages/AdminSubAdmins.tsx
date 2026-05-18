@@ -163,9 +163,9 @@ export function AdminSubAdmins() {
               </tr>
             </thead>
             <tbody>
-              {subAdmins.map((subAdmin) => (
+              {subAdmins.map((subAdmin, index) => (
                 <tr key={subAdmin.id}>
-                  <td>{subAdmin.id}</td>
+                  <td>{index + 1}</td>
                   <td>{subAdmin.username}</td>
                   <td>{subAdmin.email || '-'}</td>
                   <td>{subAdmin.phone || '-'}</td>
@@ -199,7 +199,7 @@ export function AdminSubAdmins() {
       )}
 
       {showModal && (
-        <div className="modal-overlay">
+        <div className="modal-overlay open">
           <div className="modal">
             <div className="modal-header">
               <h2>{editingId ? '编辑子管理员' : '创建子管理员'}</h2>

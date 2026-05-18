@@ -1,5 +1,8 @@
 # backend/app/routers/admin_products.py
-from fastapi import APIRouter, Depends, Query
+import uuid
+import shutil
+from pathlib import Path
+from fastapi import APIRouter, Depends, Query, UploadFile, File, HTTPException
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -9,6 +12,10 @@ from app.models.product_image import ProductImage
 from app.models.product_spec import ProductSpec
 from app.models.user import User
 from app.utils.auth import require_role
+
+# 图片上传目录
+UPLOAD_DIR = Path("static/images")
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 router = APIRouter(prefix="/api/admin/products", tags=["admin-products"])
 
@@ -129,6 +136,7 @@ async def update_product(
             "category": product.category,
             "price": product.price,
             "stock": product.stock,
+            "description": product.description,
         },
     }
 
@@ -315,3 +323,117 @@ async def delete_product_spec(
     await db.delete(spec)
     await db.commit()
     return {"code": 0, "message": "参数删除成功", "data": None}
+
+
+@router.get("/{product_id}/images")
+async def get_product_images(
+    product_id: int,
+    current_user: User = Depends(require_role("sub_admin", "super_admin")),
+    db: AsyncSession = Depends(get_db),
+):
+    """获取商品图片列表"""
+    result = await db.execute(
+        select(ProductImage)
+        .where(ProductImage.product_id == product_id)
+        .order_by(ProductImage.sort_order)
+    )
+    images = result.scalars().all()
+    return {
+        "code": 0,
+        "message": "success",
+        "data": [
+            {
+                "id": img.id,
+                "image_url": img.image_url,
+                "is_primary": img.is_primary,
+                "sort_order": img.sort_order,
+            }
+            for img in images
+        ],
+    }
+
+
+@router.get("/{product_id}/specs")
+async def get_product_specs(
+    product_id: int,
+    current_user: User = Depends(require_role("sub_admin", "super_admin")),
+    db: AsyncSession = Depends(get_db),
+):
+    """获取商品参数列表"""
+    result = await db.execute(
+        select(ProductSpec)
+        .where(ProductSpec.product_id == product_id)
+        .order_by(ProductSpec.sort_order)
+    )
+    specs = result.scalars().all()
+    return {
+        "code": 0,
+        "message": "success",
+        "data": [
+            {
+                "id": spec.id,
+                "spec_name": spec.spec_name,
+                "spec_value": spec.spec_value,
+                "sort_order": spec.sort_order,
+            }
+            for spec in specs
+        ],
+    }
+
+
+@router.post("/{product_id}/upload-image")
+async def upload_product_image(
+    product_id: int,
+    file: UploadFile = File(...),
+    is_primary: bool = False,
+    current_user: User = Depends(require_role("sub_admin", "super_admin")),
+    db: AsyncSession = Depends(get_db),
+):
+    """上传商品图片"""
+    # 验证商品存在
+    result = await db.execute(select(Product).where(Product.id == product_id))
+    if not result.scalar_one_or_none():
+        raise HTTPException(status_code=404, detail="商品不存在")
+
+    # 验证文件类型
+    allowed_types = ["image/jpeg", "image/png", "image/gif", "image/webp"]
+    if file.content_type not in allowed_types:
+        raise HTTPException(status_code=400, detail="不支持的文件类型")
+
+    # 生成唯一文件名
+    file_extension = file.filename.split(".")[-1] if "." in file.filename else "jpg"
+    filename = f"product_{product_id}_{uuid.uuid4().hex[:8]}.{file_extension}"
+    file_path = UPLOAD_DIR / filename
+
+    # 保存文件
+    with open(file_path, "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+
+    # 获取当前最大排序号
+    max_sort = await db.execute(
+        select(func.max(ProductImage.sort_order)).where(ProductImage.product_id == product_id)
+    )
+    next_sort = (max_sort.scalar() or 0) + 1
+
+    # 保存到数据库
+    image_url = f"/static/images/{filename}"
+    new_image = ProductImage(
+        product_id=product_id,
+        image_url=image_url,
+        is_primary=is_primary,
+        sort_order=next_sort,
+    )
+    db.add(new_image)
+    await db.commit()
+    await db.refresh(new_image)
+
+    return {
+        "code": 0,
+        "message": "图片上传成功",
+        "data": {
+            "id": new_image.id,
+            "image_url": image_url,
+            "is_primary": new_image.is_primary,
+            "sort_order": new_image.sort_order,
+        },
+    }
