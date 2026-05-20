@@ -1,7 +1,7 @@
 # 电商商品搜索与筛选平台 - 项目详细文档
 
 > 生成时间：2026-05-17
-> 最后更新：2026-05-18（十二期迁移完成）
+> 最后更新：2026-05-20（十六期深度修复与沉浸式UI升级完成）
 > 项目状态：已启动运行中
 
 ---
@@ -26,6 +26,10 @@
 | 十期 | 已完成 | 弹窗深度修复、图片显示修复、子管理员删除修复、全面测试 |
 | 十一期 | 已完成 | 订单结算系统、交易额分析、购物车图片显示 |
 | 十二期 | 已完成 | PostgreSQL 迁移、Elasticsearch 搜索集成、Docker 环境配置 |
+| 十三期 | 已完成 | 订单系统修复、交易统计修复、前端Token修复、支付弹窗 |
+| 十四期 | 已完成 | 交易分析增强（月/年交易额、商品购买率、复购率）、交易分析UI优化 |
+| 十五期 | 已完成 | 交易分析数据修复、UI美化（动态渐变背景、毛玻璃效果、动画增强） |
+| 十六期 | 已完成 | 统计API路径修复、首页全屏Hero动画、商品滚动渐现效果 |
 
 ### 访问地址
 
@@ -304,6 +308,16 @@ Sub-Agents/
 | `/api/admin/products/{id}/specs/{spec_id}` | DELETE | 子管理员+ | 删除商品参数 |
 | `/api/admin/products/{id}/upload-image` | POST | 子管理员+ | 上传商品图片文件（八期） |
 
+#### 订单相关（十一期新增，十三期修复）
+
+| 接口 | 方法 | 权限 | 说明 |
+|------|------|------|------|
+| `/api/orders/create` | POST | 已登录 | 从购物车创建订单 |
+| `/api/orders/list` | GET | 已登录 | 获取用户订单列表 |
+| `/api/orders/{id}/pay` | POST | 已登录 | 模拟支付订单 |
+| `/api/orders/{id}/cancel` | POST | 已登录 | 取消订单 |
+| `/api/orders/stats` | GET | 管理员+ | 获取交易统计数据 |
+
 #### 认证机制
 
 - **令牌类型**：JWT（JSON Web Token）
@@ -520,7 +534,7 @@ ES_INDEX_NAME=products
 
 ## 七、文件清单
 
-### 后端文件（31 个）
+### 后端文件（33 个）
 
 | 文件 | 说明 |
 |------|------|
@@ -538,6 +552,7 @@ ES_INDEX_NAME=products
 | `backend/app/models/product_image.py` | ProductImage ORM 模型（三期） |
 | `backend/app/models/product_spec.py` | ProductSpec ORM 模型（三期） |
 | `backend/app/models/review.py` | Review ORM 模型（三期） |
+| `backend/app/models/order.py` | Order/OrderItem ORM 模型（十一期） |
 | `backend/app/schemas/__init__.py` | Schemas 包初始化 |
 | `backend/app/schemas/product.py` | 商品 Pydantic 模型 |
 | `backend/app/schemas/cart.py` | 购物车 Pydantic 模型 |
@@ -553,11 +568,12 @@ ES_INDEX_NAME=products
 | `backend/app/routers/admin.py` | 管理员 API 路由（三期） |
 | `backend/app/routers/admin_products.py` | 商品管理 API 路由（四期） |
 | `backend/app/routers/product_detail.py` | 商品扩展数据路由（三期） |
+| `backend/app/routers/order.py` | 订单 API 路由（十一期，十三期修复） |
 | `backend/app/utils/__init__.py` | Utils 包初始化 |
 | `backend/app/utils/auth.py` | JWT + bcrypt 工具函数（三期） |
 | `backend/app/seed.py` | 种子数据脚本（52 商品 + 6 用户 + 图片/参数/评论） |
 
-### 前端文件（37 个）
+### 前端文件（41 个）
 
 | 文件 | 说明 |
 |------|------|
@@ -578,12 +594,16 @@ ES_INDEX_NAME=products
 | `frontend/src/api/authApi.ts` | 认证 API 封装（三期） |
 | `frontend/src/api/productDetailApi.ts` | 图片/参数/评论 API（三期） |
 | `frontend/src/api/adminApi.ts` | 管理后台 API 封装（四期） |
+| `frontend/src/api/orderApi.ts` | 订单 API 封装（十一期，十三期修复） |
 | `frontend/src/hooks/useDebounce.ts` | 防抖 Hook（300ms） |
 | `frontend/src/hooks/useInfiniteScroll.ts` | 无限滚动 Hook |
 | `frontend/src/pages/Login.tsx` | 登录页面（三期） |
 | `frontend/src/pages/Register.tsx` | 注册页面（三期） |
 | `frontend/src/pages/AdminSubAdmins.tsx` | 子管理员管理页面（四期） |
 | `frontend/src/pages/AdminProducts.tsx` | 商品管理页面（四期） |
+| `frontend/src/pages/Checkout.tsx` | 结算页面（十一期，十三期添加支付弹窗） |
+| `frontend/src/pages/Orders.tsx` | 订单列表页面（十一期） |
+| `frontend/src/pages/AdminTransactions.tsx` | 交易分析页面（十一期，十三期添加错误处理） |
 | `frontend/src/components/SearchBox.tsx` | 搜索框组件 |
 | `frontend/src/components/FilterPanel.tsx` | 筛选面板组件 |
 | `frontend/src/components/ProductCard.tsx` | 商品卡片组件 |
@@ -902,6 +922,40 @@ ES_INDEX_NAME=products
 
 ---
 
+### 十三期修复
+
+| 功能 | 验收标准 | 状态 |
+|------|----------|------|
+| 订单创建API修复 | 修复SQLAlchemy查询问题，添加错误处理和日志 | 已完成 |
+| 订单支付API修复 | 修复 `.unique()` 查询问题 | 已完成 |
+| 订单列表API修复 | 修复 SQLAlchemy eager load 问题 | 已完成 |
+| 交易统计API修复 | 修复查询问题，添加管理员权限检查 | 已完成 |
+| 前端Token修复 | 修复 localStorage key 不匹配问题 | 已完成 |
+| 结算页面支付弹窗 | 添加支付弹窗组件，支持立即支付和稍后支付 | 已完成 |
+| 交易分析错误处理 | 添加加载状态和错误提示 | 已完成 |
+
+**问题根因分析：**
+
+1. **订单创建/支付/列表失败**：Order 模型使用 `lazy="joined"` 加载 OrderItem 关系，SQLAlchemy 要求在查询结果上调用 `.unique()` 方法
+2. **交易统计失败**：同样的 SQLAlchemy `.unique()` 问题
+3. **前端API调用失败**：`orderApi.ts` 使用 `localStorage.getItem('token')` 但登录系统存储的是 `localStorage.getItem('auth_token')`
+
+**修改文件：**
+- `backend/app/routers/order.py` - 添加 `.unique()` 方法、错误处理、日志记录
+- `frontend/src/api/orderApi.ts` - 修复 token localStorage key
+- `frontend/src/pages/Checkout.tsx` - 添加支付弹窗组件
+- `frontend/src/pages/AdminTransactions.tsx` - 添加错误处理和重试功能
+
+**验证结果：**
+- 订单创建API：正常创建订单，返回订单号和金额
+- 订单支付API：模拟支付成功，更新订单状态
+- 订单列表API：正确返回用户订单列表
+- 交易统计API：返回总交易额、订单数和每日统计
+- 前端结算页面：订单创建后弹出支付窗口
+- 前端交易分析页面：正确显示统计数据
+
+---
+
 ## 十、已知限制与后续优化
 
 ### 当前限制
@@ -914,11 +968,6 @@ ES_INDEX_NAME=products
 1. 接入真实支付系统（支付宝/微信支付）
 2. 添加商品排序功能（价格升降序、销量排序）
 3. 安装 Elasticsearch IK 分词器以提升中文搜索质量
-4. 添加搜索历史与热门搜索
-5. 添加个人中心页面（修改个人信息）
-6. 添加 E2E 测试
-7. 添加商品收藏功能
-8. 图片上传添加CDN集成和图片压缩
 4. 添加搜索历史与热门搜索
 5. 添加个人中心页面（修改个人信息）
 6. 添加 E2E 测试

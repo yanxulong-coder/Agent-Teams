@@ -1,7 +1,8 @@
 const API_BASE = '/api/orders';
+const STATS_API = '/api/statistics';
 
 function getToken(): string | null {
-  return localStorage.getItem('token');
+  return localStorage.getItem('auth_token');
 }
 
 export interface OrderData {
@@ -100,5 +101,57 @@ export async function getOrderStats(): Promise<{ code: number; message: string; 
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
   });
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => ({}));
+    return { code: res.status, message: errBody.detail || `HTTP ${res.status}`, data: null as any };
+  }
   return res.json();
 }
+
+export const getMonthlyStats = async () => {
+  const token = getToken();
+  const response = await fetch(`${STATS_API}/monthly`, {
+    headers: { 'Authorization': `Bearer ${token}` }
+  });
+  if (!response.ok) {
+    const errBody = await response.json().catch(() => ({}));
+    return { code: response.status, message: errBody.detail || `HTTP ${response.status}`, data: [] };
+  }
+  return response.json();
+};
+
+export const getYearlyStats = async () => {
+  const token = getToken();
+  const response = await fetch(`${STATS_API}/yearly`, {
+    headers: { 'Authorization': `Bearer ${token}` }
+  });
+  if (!response.ok) {
+    const errBody = await response.json().catch(() => ({}));
+    return { code: response.status, message: errBody.detail || `HTTP ${response.status}`, data: [] };
+  }
+  return response.json();
+};
+
+export const getProductPurchaseRate = async () => {
+  const token = getToken();
+  const response = await fetch(`${STATS_API}/product-purchase-rate`, {
+    headers: { 'Authorization': `Bearer ${token}` }
+  });
+  if (!response.ok) {
+    const errBody = await response.json().catch(() => ({}));
+    return { code: response.status, message: errBody.detail || `HTTP ${response.status}`, data: [] };
+  }
+  return response.json();
+};
+
+export const getRepurchaseRate = async () => {
+  const token = getToken();
+  const response = await fetch(`${STATS_API}/repurchase-rate`, {
+    headers: { 'Authorization': `Bearer ${token}` }
+  });
+  if (!response.ok) {
+    const errBody = await response.json().catch(() => ({}));
+    return { code: response.status, message: errBody.detail || `HTTP ${response.status}`, data: null };
+  }
+  return response.json();
+};

@@ -30,12 +30,13 @@ export function ProductList({ products, loading, error, hasMore, onLoadMore, onR
   return (
     <div>
       <div className="products-grid">
-        {products.map((product) => (
+        {products.map((product, index) => (
           <ProductCard
             key={product.id}
             product={product}
             onAddToCart={onAddToCart}
             onViewDetail={onViewDetail}
+            index={index}
           />
         ))}
         {loading && Array.from({ length: 8 }).map((_, i) => (

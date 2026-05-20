@@ -1,21 +1,25 @@
-# 电商商品搜索与筛选平台
+# 基于 CC Agent Teams 简易复现淘宝等购物系统
 
-> 基于 **Claude Code Agent Teams** 多智能体协作开发，12 期迭代，2 天完成全栈电商系统
+> 使用 **Claude Code Agent Teams** 多智能体协作，16 期迭代，复现一个类淘宝电商购物系统
 
 ---
 
 ## 项目简介
 
-本项目是一个功能完整的电商商品搜索与筛选平台，采用 **CC Agent Teams（Claude Code 多智能体协作）** 模式开发。通过将 Claude Code 组织为"一人三角色"的虚拟协作团队，实现了从需求分析到代码交付的全流程自动化。
+本项目通过 **CC Agent Teams（Claude Code 多智能体协作）** 模式，将 Claude Code 组织为"一人四角色"的虚拟团队，从零复现了一个功能完整的电商购物系统。涵盖商品搜索、购物车、订单结算、用户认证、管理后台、交易分析等核心电商能力。
 
-### 核心能力
+### 核心功能
 
-- **全文搜索**：Elasticsearch 8.11.0 支持中文商品搜索，fallback 到 SQL LIKE
-- **购物车系统**：会话隔离 + 用户关联，支持增删改查
-- **用户认证**：JWT + bcrypt，三级角色权限（超级管理员 / 子管理员 / 普通用户）
-- **管理后台**：商品 CRUD、子管理员管理、交易额分析
-- **订单系统**：从购物车结算、模拟支付、订单管理
-- **评论系统**：用户真实评论、星级评分
+| 功能模块 | 说明 |
+|----------|------|
+| 商品搜索 | Elasticsearch 全文搜索，支持关键词/分类/价格筛选，无限滚动加载 |
+| 购物车 | 增删改查、会话隔离 + 用户关联、登录自动合并 |
+| 用户认证 | JWT + bcrypt，三级角色权限（超级管理员 / 子管理员 / 普通用户） |
+| 订单系统 | 从购物车结算、模拟支付、订单管理 |
+| 管理后台 | 商品 CRUD、子管理员管理、交易额分析 |
+| 交易分析 | 日/月/年交易额、商品购买率排行、复购率统计 |
+| 评论系统 | 用户真实评论、星级评分 |
+| 沉浸式 UI | 全屏 Hero 动画、滚动渐现、毛玻璃效果、动态渐变背景 |
 
 ---
 
@@ -35,15 +39,29 @@
 
 ---
 
-## CC Agent Teams 实现方式
+## CC Agent Teams 协作模式
 
 ### 角色分工
 
 | 角色 | 智能体 | 职责 |
 |------|--------|------|
-| 管理者/架构师 | Claude Code | 需求分析、任务拆分、代码审查、最终验收 |
+| 管理者 / 架构师 | Claude Code | 需求分析、任务拆分、代码审查、最终验收 |
 | 后端执行者 | Claude Code (subagent) | API 实现、数据库操作、ES 集成 |
 | 前端执行者 | Claude Code (subagent) | 页面组件、交互逻辑、样式开发 |
+| 测试工程师 | Claude Code (subagent) | 编写测试用例、执行功能测试、输出测试报告 |
+
+### 协作流程
+
+```
+需求输入 → 管理者分析拆分 → 并行分配后端/前端/测试任务
+                ↓                    ↓                ↓
+           后端 Agent           前端 Agent        测试 Agent
+           (API + DB)         (UI + 交互)      (用例 + 验证)
+                ↓                    ↓                ↓
+                └──── 交叉审计 ────┘                ↓
+                        ↓                          ↓
+                   管理者验收 ←─────── 测试报告
+```
 
 ### 五步决策链
 
@@ -53,13 +71,9 @@
 4. **交叉审计**：执行者互相审查代码质量
 5. **最终验收**：检查接口对齐、安全风险和测试覆盖
 
-### 输出规范
-
-所有输出统一为 `changedFiles / diffSummary / testResults / risks` 格式，确保结果可整合、可追溯。
-
 ---
 
-## 开发阶段（12 期迭代）
+## 开发迭代（16 期）
 
 | 阶段 | 功能 |
 |------|------|
@@ -75,6 +89,10 @@
 | 十期 | 弹窗深度修复、图片显示修复、子管理员删除修复、全面测试 |
 | 十一期 | 订单结算系统、交易额分析、购物车图片显示 |
 | 十二期 | PostgreSQL 迁移、Elasticsearch 搜索集成、Docker 环境配置 |
+| 十三期 | 订单系统修复、交易统计修复、前端 Token 修复、支付弹窗 |
+| 十四期 | 交易分析增强（月/年交易额、商品购买率、复购率）、UI 优化 |
+| 十五期 | 交易分析数据修复、UI 美化（动态渐变背景、毛玻璃效果） |
+| 十六期 | 统计 API 路径修复、首页全屏 Hero 动画、商品滚动渐现效果 |
 
 ---
 
@@ -82,11 +100,11 @@
 
 ```
 Sub-Agents/
+├── README.md                           # 本文件
 ├── PROJECT.md                          # 项目详细文档
 ├── backend/                            # 后端服务
 │   ├── docker-compose.yml              # Docker 配置（PostgreSQL + Elasticsearch）
 │   ├── requirements.txt                # Python 依赖
-│   ├── .env                            # 环境变量配置
 │   └── app/
 │       ├── main.py                     # FastAPI 应用入口
 │       ├── config.py                   # 配置（数据库连接等）
@@ -94,23 +112,23 @@ Sub-Agents/
 │       ├── models/                     # 数据模型（Product, Cart, User, Order...）
 │       ├── schemas/                    # Pydantic 验证模型
 │       ├── services/                   # 业务逻辑（ES 搜索、购物车）
-│       ├── routers/                    # API 路由（商品、购物车、认证、管理、订单）
+│       ├── routers/                    # API 路由（商品、购物车、认证、管理、订单、统计）
 │       ├── utils/                      # 工具函数（JWT + bcrypt）
 │       └── seed.py                     # 种子数据脚本（52 商品 + 6 用户）
 │
 └── frontend/                           # 前端应用
     └── src/
-        ├── api/                        # API 封装（商品、购物车、认证、管理、订单）
-        ├── components/                 # 组件（SearchBox, CartDrawer, ProductDetailModal...）
-        ├── pages/                      # 页面（Login, Register, Checkout, Orders, Admin...）
-        ├── hooks/                      # 自定义 Hooks（useDebounce, useInfiniteScroll）
+        ├── api/                        # API 封装（商品、购物车、认证、管理、订单、统计）
+        ├── components/                 # 组件（SearchBox, CartDrawer, HeroSection...）
+        ├── pages/                      # 页面（Login, Checkout, Orders, Admin...）
+        ├── hooks/                      # 自定义 Hooks（useDebounce, useInfiniteScroll, useInView）
         ├── types/                      # TypeScript 类型定义
-        └── styles/                     # 全局样式（暖橙色电商主题）
+        └── styles/                     # 全局样式（动态渐变 + 毛玻璃主题）
 ```
 
 ---
 
-## QuickStart
+## Quick Start
 
 ### 前置条件
 
@@ -148,14 +166,10 @@ ES_INDEX_NAME=products
 
 ```bash
 cd backend
-uvicorn app.main:app --host 0.0.0.0 --port 8000
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-首次启动会自动：
-- 创建数据库表
-- 初始化 Elasticsearch 索引
-- 生成种子数据（52 商品 + 6 用户 + 图片/参数）
-- 同步商品到 Elasticsearch
+首次启动会自动创建数据库表、初始化 ES 索引、生成种子数据。
 
 ### 5. 启动前端
 
@@ -178,7 +192,7 @@ npm run dev -- --host 0.0.0.0 --port 3000
 | 角色 | 用户名 | 密码 |
 |------|--------|------|
 | 超级管理员 | yanxulong | 123456 |
-| 测试用户 | 张三/李四/王五/赵六/钱七 | 123456 |
+| 测试用户 | 张三 / 李四 / 王五 / 赵六 / 钱七 | 123456 |
 
 ---
 
@@ -186,13 +200,17 @@ npm run dev -- --host 0.0.0.0 --port 3000
 
 | 模块 | 接口 | 说明 |
 |------|------|------|
-| 商品搜索 | `GET /api/products/search` | 关键词/分类/价格/分页 |
+| 商品搜索 | `GET /api/products/search` | 关键词 / 分类 / 价格 / 分页 |
 | 商品详情 | `GET /api/products/{id}` | 含图片、参数、评论 |
 | 购物车 | `GET/POST/PUT/DELETE /api/cart` | 增删改查 |
 | 用户认证 | `POST /api/auth/login` | JWT 登录 |
 | 订单系统 | `POST /api/orders/create` | 从购物车创建订单 |
 | 管理后台 | `GET/POST/PUT/DELETE /api/admin/*` | 商品、子管理员管理 |
-| 交易统计 | `GET /api/orders/stats` | 交易额分析 |
+| 交易统计 | `GET /api/orders/stats` | 日交易额分析 |
+| 月度统计 | `GET /api/statistics/monthly` | 近 12 个月交易额 |
+| 年度统计 | `GET /api/statistics/yearly` | 近 5 年交易额 |
+| 商品排行 | `GET /api/statistics/product-purchase-rate` | 销量 TOP 20 |
+| 复购率 | `GET /api/statistics/repurchase-rate` | 用户复购分析 |
 
 ---
 
@@ -205,29 +223,23 @@ npm run dev -- --host 0.0.0.0 --port 3000
 
 ---
 
-## 关键实现细节
+## 关键实现
 
-### Elasticsearch 搜索策略
+### Elasticsearch 搜索 + Fallback
 
 搜索优先使用 Elasticsearch 全文搜索，ES 不可用时自动 fallback 到数据库 LIKE 查询，确保系统韧性。
-
-```python
-# product_service.py
-async def search(q, category, min_price, max_price, page, size):
-    try:
-        return await es_service.search_products(...)
-    except Exception:
-        pass
-    # Fallback to database LIKE query
-```
-
-### 商品 CRUD 自动同步
-
-商品的创建、更新、删除操作自动同步到 Elasticsearch，保证搜索索引与数据库一致。
 
 ### 购物车双标识
 
 购物车支持会话隔离（session_id）和用户关联（user_id），登录后自动合并购物车数据。
+
+### 沉浸式首页
+
+全屏 Hero 动画区域（Canvas 粒子 + 动态渐变），下滑时商品卡片通过 Intersection Observer 逐个渐现。
+
+### 毛玻璃 UI
+
+全局动态渐变背景 + `backdrop-filter: blur()` 毛玻璃效果，覆盖导航栏、卡片、弹窗、侧边栏等组件。
 
 ---
 

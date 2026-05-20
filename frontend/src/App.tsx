@@ -14,6 +14,7 @@ import { CartDrawer } from './components/CartDrawer'
 import { ProductDetailModal } from './components/ProductDetailModal'
 import { Toast } from './components/Toast'
 import { ProtectedRoute } from './components/ProtectedRoute'
+import { HeroSection } from './components/HeroSection'
 import { Login } from './pages/Login'
 import { Register } from './pages/Register'
 import { AdminLayout } from './components/AdminLayout'
@@ -199,6 +200,7 @@ function ShopPage({ user, token, cartOpen, setCartOpen, setCartCount, navigate }
 
   return (
     <>
+      <HeroSection />
       <main className="main-content">
         <div className="search-section">
           <SearchBox value={query} onChange={setQuery} />

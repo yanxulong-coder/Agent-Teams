@@ -1,9 +1,11 @@
 import type { Product } from '../types/product'
+import { useInView } from '../hooks/useInView'
 
 interface ProductCardProps {
   product: Product
   onAddToCart: (product: Product) => void
   onViewDetail: (product: Product) => void
+  index?: number
 }
 
 const GRADIENTS = [
@@ -17,12 +19,17 @@ const GRADIENTS = [
   'linear-gradient(135deg, #89f7fe 0%, #66a6ff 100%)',
 ]
 
-export function ProductCard({ product, onAddToCart, onViewDetail }: ProductCardProps) {
+export function ProductCard({ product, onAddToCart, onViewDetail, index = 0 }: ProductCardProps) {
+  const { ref, inView } = useInView(0.1)
   const imageUrl = product.image_url || GRADIENTS[product.id % GRADIENTS.length]
   const isGradient = imageUrl?.startsWith('linear-gradient')
 
   return (
-    <div className="product-card">
+    <div
+      ref={ref}
+      className={`product-card ${inView ? 'product-card-visible' : 'product-card-hidden'}`}
+      style={{ transitionDelay: `${(index % 4) * 0.1}s` }}
+    >
       <div
         className="product-image"
         style={isGradient ? { background: imageUrl } : {}}

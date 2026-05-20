@@ -18,6 +18,7 @@ from app.routers.admin import router as admin_router
 from app.routers.admin_products import router as admin_products_router
 from app.routers.product_detail import router as product_detail_router
 from app.routers.order import router as order_router
+from app.routers.statistics import router as statistics_router
 
 # 创建静态文件目录
 STATIC_DIR = Path("static/images")
@@ -79,6 +80,7 @@ app.include_router(admin_router)
 app.include_router(admin_products_router)
 app.include_router(product_detail_router)
 app.include_router(order_router)
+app.include_router(statistics_router)
 
 # 挂载静态文件目录
 app.mount("/static", StaticFiles(directory="static"), name="static")
